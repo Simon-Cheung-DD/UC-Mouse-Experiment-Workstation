@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UC小鼠实验管理工作站</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root{
+      --bg:#f6f9fd; --panel:#ffffff; --primary:#73AEF8; --primary-2:#4f97ee;
+      --text:#18324d; --muted:#6d7f91; --line:#dce7f3; --ok:#4f8fbf; --warn:#c98a28; --danger:#bb4a4a;
+      --shadow:0 10px 28px rgba(31,72,89,.08);
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text)}
+    header{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+    .header-wrap{max-width:1400px;margin:auto;padding:14px 20px;display:flex;gap:16px;align-items:center;justify-content:space-between}
+    .brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--primary),#4f97ee);display:grid;place-items:center;color:#fff;font-weight:800}
+    .brand h1{margin:0;font-size:20px}.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}
+    .status{font-size:12px;color:var(--muted)}
+    .app{max-width:1400px;margin:18px auto;padding:0 18px;display:grid;grid-template-columns:220px 1fr;gap:18px}
+    nav{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px;box-shadow:var(--shadow);height:fit-content;position:sticky;top:88px}
+    nav button{width:100%;border:0;background:transparent;padding:12px 13px;border-radius:10px;text-align:left;color:var(--text);font-size:14px;cursor:pointer;margin:2px 0}
+    nav button:hover,nav button.active{background:#eaf3ff;color:#337fcf;font-weight:700}
+    main{min-width:0}.page{display:none}.page.active{display:block}
+    .grid{display:grid;gap:14px}.grid.cols-4{grid-template-columns:repeat(4,1fr)}.grid.cols-3{grid-template-columns:repeat(3,1fr)}.grid.cols-2{grid-template-columns:repeat(2,1fr)}
+    .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+    .card h2,.card h3{margin:0 0 12px}.sub{color:var(--muted);font-size:13px;margin-top:-6px;margin-bottom:14px}
+    .metric{font-size:30px;font-weight:800;color:var(--primary)}.metric-label{font-size:13px;color:var(--muted)}
+    .form-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+    label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+    input,select,textarea{width:100%;border:1px solid #cedceb;background:#fff;border-radius:10px;padding:10px 11px;font:inherit;color:var(--text);outline:none}
+    input:focus,select:focus,textarea:focus{border-color:#73AEF8;box-shadow:0 0 0 3px rgba(115,174,248,.18)}
+    textarea{min-height:82px;resize:vertical}
+    .full{grid-column:1/-1}.span2{grid-column:span 2}
+    .btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.btn{border:0;border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:700}.btn.primary{background:var(--primary);color:#123a63}.btn.secondary{background:#eaf3ff;color:#337fcf}.btn.danger{background:#fbecec;color:var(--danger)}
+    .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px}table{width:100%;border-collapse:collapse;min-width:900px}th,td{padding:10px 11px;border-bottom:1px solid var(--line);font-size:13px;text-align:left;white-space:nowrap}th{background:#eef5ff;color:#456584;position:sticky;top:0}tr:last-child td{border-bottom:0}
+    .pill{display:inline-block;padding:4px 8px;border-radius:999px;font-size:12px;background:#eaf3ff;color:#337fcf}
+    .score-box{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}.score-item{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fbfdfe}.score-item strong{font-size:23px;color:var(--primary)}
+    .notice{padding:12px 14px;border-radius:12px;background:#eef5ff;border:1px solid #d5e6fb;color:#456584;font-size:13px;line-height:1.6}
+    .danger-note{background:#fff5f5;border-color:#f2d3d3;color:#8f4545}
+    .chart-box{height:330px}.chart-box canvas{width:100%!important;height:100%!important}
+    .rubric table{min-width:650px}.rubric td,.rubric th{text-align:center}.rubric td:first-child,.rubric th:first-child{text-align:left}
+    .footer-note{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+    @media(max-width:1000px){.app{grid-template-columns:1fr}nav{position:static;display:flex;overflow:auto}nav button{min-width:130px;text-align:center}.grid.cols-4,.grid.cols-3{grid-template-columns:repeat(2,1fr)}.form-grid{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:620px){.header-wrap{align-items:flex-start}.status{display:none}.grid.cols-4,.grid.cols-3,.grid.cols-2,.form-grid,.score-box{grid-template-columns:1fr}.span2{grid-column:span 1}.app{padding:0 10px}.card{padding:14px}}
+  </style>
+</head>
+<body>
+<header>
+  <div class="header-wrap">
+    <div class="brand"><div class="logo">UC</div><div><h1>UC小鼠实验管理工作站</h1><p>Mouse Experiment Management & DAI Workstation · 正式版候选</p></div></div>
+    <div class="status">数据保存位置：当前浏览器 LocalStorage</div>
+  </div>
+</header>
+<div class="app">
+  <nav>
+    <button class="active" data-page="dashboard">总览</button>
+    <button data-page="mice">动物档案</button>
+    <button data-page="dai">DAI评分录入</button>
+    <button data-page="records">DAI评分记录</button>
+    <button data-page="animalRoomEnv">动物房环境</button>
+    <button data-page="labEnv">实验室环境</button>
+    <button data-page="care">饲养操作</button>
+    <button data-page="medication">给药记录</button>
+    <button data-page="incidents">动物特情</button>
+    <button data-page="facilityIncidents">动物房/实验室特情记录</button>
+    <button data-page="analysis">趋势分析</button>
+    <button data-page="data">数据管理</button>
+  </nav>
+  <main>
+    <section id="dashboard" class="page active">
+      <div class="grid cols-4">
+        <div class="card"><div class="metric" id="metricMice">0</div><div class="metric-label">已建档小鼠</div></div>
+        <div class="card"><div class="metric" id="metricRecords">0</div><div class="metric-label">DAI记录数</div></div>
+        <div class="card"><div class="metric" id="metricCages">0</div><div class="metric-label">笼位数量</div></div>
+        <div class="card"><div class="metric" id="metricToday">0</div><div class="metric-label">今日已评分</div></div>
+        <div class="card"><div class="metric" id="metricCare">0</div><div class="metric-label">饲养操作记录</div></div>
+        <div class="card"><div class="metric" id="metricIncidents">0</div><div class="metric-label">动物特情记录</div></div>
+        <div class="card"><div class="metric" id="metricMedication">0</div><div class="metric-label">给药记录</div></div>
+      </div>
+      <div class="grid cols-2" style="margin-top:14px">
+        <div class="card"><h3>最近评分记录</h3><div class="table-wrap"><table><thead><tr><th>日期</th><th>笼号</th><th>编号</th><th>DAI</th><th>记录人</th></tr></thead><tbody id="recentTable"></tbody></table></div></div>
+        <div class="card"><h3>本版本说明</h3><div class="notice">当前版本为“单文件、本地数据”原型。适合你们先在电脑/平板/手机浏览器中测试操作流程。<br><br>同一设备同一浏览器中的数据会自动保存；但<strong>不同设备之间不会自动共享</strong>。多人实时共用需要在后续版本接入云端数据库（例如 Supabase / Firebase），GitHub Pages本身只能托管网页，不能充当共享数据库。</div></div>
+      </div>
+    </section>
+
+    <section id="mice" class="page">
+      <div class="card"><h2>动物档案</h2><div class="sub">先建立笼号、个体编号和分组，DAI录入时即可直接选择。</div>
+        <form id="mouseForm" class="form-grid">
+          <div><label>笼号 *</label><input id="mCage" required placeholder="如 C01"></div>
+          <div><label>小鼠编号 *</label><input id="mId" required placeholder="如 M01"></div>
+          <div><label>实验分组 *</label><input id="mGroup" required placeholder="如 Control / DSS / Drug-L"></div>
+          <div><label>性别</label><select id="mSex"><option value="未记录">未记录</option><option>雄</option><option>雌</option></select></div>
+          <div><label>初始体重记录日期</label><input id="mBaseDate" type="date"></div>
+          <div><label>初始体重（g）</label><input id="mBaseWeight" type="number" step="0.01" min="0"></div>
+          <div class="span2"><label>备注</label><input id="mNote" placeholder="批次、特殊情况等"></div>
+          <div class="full btn-row"><button id="mouseSubmitBtn" class="btn primary" type="submit">保存小鼠档案</button><button id="mouseCancelBtn" class="btn secondary" type="button" onclick="clearMouseForm()">清空</button></div>
+        </form>
+      </div>
+      <div class="card" style="margin-top:14px"><h3>已建档动物</h3><div class="table-wrap"><table><thead><tr><th>笼号</th><th>小鼠编号</th><th>分组</th><th>性别</th><th>初始日期</th><th>初始体重(g)</th><th>备注</th><th>操作</th></tr></thead><tbody id="miceTable"></tbody></table></div></div>
+    </section>
+
+    <section id="dai" class="page">
+      <div class="card"><h2>DAI评分录入</h2><div class="sub">体重下降率由“初始体重”和“当日体重”自动计算，不需要人工填写。</div>
+        <form id="daiForm" class="form-grid">
+          <div><label>实验当日日期 *</label><input id="dDate" type="date" required></div>
+          <div><label>笼号 *</label><select id="dCage" required></select></div>
+          <div><label>小鼠编号 *</label><select id="dMouse" required></select></div>
+          <div><label>实验分组</label><input id="dGroup" readonly></div>
+          <div><label>初始体重记录日期 *</label><input id="dBaseDate" type="date" required></div>
+          <div><label>初始体重（g） *</label><input id="dBaseWeight" type="number" step="0.01" min="0" required></div>
+          <div><label>当日体重（g） *</label><input id="dTodayWeight" type="number" step="0.01" min="0" required></div>
+          <div><label>记录人姓名 *</label><input id="dRecorder" required placeholder="请输入姓名"></div>
+          <div><label>粪便性状 *</label><select id="dStool" required><option value="0">正常成形（0分）</option><option value="2">松散/软便（2分）</option><option value="4">腹泻/稀水样（4分）</option></select></div>
+          <div><label>便血情况 *</label><select id="dBlood" required><option value="0">阴性/无血（0分）</option><option value="2">隐血阳性/轻度可见（2分）</option><option value="4">明显肉眼血便（4分）</option></select></div>
+          <div class="span2"><label>其他观察</label><input id="dNote" placeholder="精神状态、毛色、脱水、肛周污染等"></div>
+          <div class="full">
+            <div class="score-box">
+              <div class="score-item"><div class="metric-label">体重变化率</div><strong id="lossPct">—</strong><div class="metric-label">正值=下降，负值=增重</div></div>
+              <div class="score-item"><div class="metric-label">体重下降评分</div><strong id="weightScore">—</strong></div>
+              <div class="score-item"><div class="metric-label">粪便 + 便血</div><strong id="symptomScore">0 + 0</strong></div>
+              <div class="score-item"><div class="metric-label">DAI</div><strong id="daiScore">—</strong><div class="metric-label">(体重+粪便+便血)/3</div></div>
+            </div>
+          </div>
+          <div class="full btn-row"><button class="btn primary" type="submit">保存DAI记录</button><button class="btn secondary" type="button" onclick="clearDaiForm()">清空当日录入</button></div>
+        </form>
+      </div>
+      <div class="card rubric" style="margin-top:14px"><h3>当前DAI评分规则</h3><div class="sub">这是常见的DSS结肠炎DAI三维评分框架；如果你们课题组有固定标准，后续可按你们SOP修改。</div><div class="table-wrap"><table><thead><tr><th>指标</th><th>0分</th><th>1分</th><th>2分</th><th>3分</th><th>4分</th></tr></thead><tbody><tr><td>体重下降</td><td>&lt;1%</td><td>1–5%</td><td>5–10%</td><td>10–15%</td><td>&gt;15%</td></tr><tr><td>粪便性状</td><td>正常</td><td>—</td><td>松散/软便</td><td>—</td><td>腹泻</td></tr><tr><td>便血</td><td>阴性</td><td>—</td><td>隐血阳性/轻度</td><td>—</td><td>明显血便</td></tr></tbody></table></div></div>
+    </section>
+
+    <section id="records" class="page">
+      <div class="card"><h2>DAI评分记录</h2><div class="sub">可按日期、分组、笼号和个体回看。</div><div class="table-wrap"><table><thead><tr><th>日期</th><th>分组</th><th>笼号</th><th>编号</th><th>初始体重</th><th>当日体重</th><th>下降率</th><th>体重分</th><th>粪便分</th><th>便血分</th><th>DAI</th><th>记录人</th><th>备注</th><th>操作</th></tr></thead><tbody id="recordsTable"></tbody></table></div></div>
+    </section>
+
+    <section id="animalRoomEnv" class="page">
+      <div class="card"><h2>动物房环境</h2><div class="sub">记录动物房当时的环境条件，便于与实验过程和动物状态进行追溯。</div>
+        <form id="animalRoomEnvForm" class="form-grid">
+          <div><label>日期 *</label><input id="arDate" type="date" required></div>
+          <div><label>时间 *</label><input id="arTime" type="time" required></div>
+          <div><label>天气 *</label><input id="arWeather" required placeholder="如 晴 / 多云 / 雨"></div>
+          <div><label>气温（℃） *</label><input id="arTemp" type="number" step="0.1" required placeholder="如 22.5"></div>
+          <div><label>湿度（%） *</label><input id="arHumidity" type="number" step="0.1" min="0" max="100" required placeholder="如 55"></div>
+          <div><label>气压（hPa） *</label><input id="arPressure" type="number" step="0.1" min="0" required placeholder="如 1013.2"></div>
+          <div class="full btn-row"><button id="animalRoomEnvSubmitBtn" class="btn primary" type="submit">保存环境记录</button><button id="animalRoomEnvCancelBtn" class="btn secondary" type="button" onclick="clearAnimalRoomEnvForm()">清空</button></div>
+        </form>
+      </div>
+      <div class="card" style="margin-top:14px"><h3>动物房环境记录</h3><div class="table-wrap"><table><thead><tr><th>日期</th><th>时间</th><th>天气</th><th>气温(℃)</th><th>湿度(%)</th><th>气压(hPa)</th><th>操作</th></tr></thead><tbody id="animalRoomEnvTable"></tbody></table></div></div>
+    </section>
+
+    <section id="labEnv" class="page">
+      <div class="card"><h2>实验室环境</h2><div class="sub">记录实验室当时的环境条件，便于后续追踪实验操作环境。</div>
+        <form id="labEnvForm" class="form-grid">
+          <div><label>日期 *</label><input id="leDate" type="date" required></div>
+          <div><label>时间 *</label><input id="leTime" type="time" required></div>
+          <div><label>天气 *</label><input id="leWeather" required placeholder="如 晴 / 多云 / 雨"></div>
+          <div><label>气温（℃） *</label><input id="leTemp" type="number" step="0.1" required placeholder="如 23.0"></div>
+          <div><label>湿度（%） *</label><input id="leHumidity" type="number" step="0.1" min="0" max="100" required placeholder="如 50"></div>
+          <div><label>气压（hPa） *</label><input id="lePressure" type="number" step="0.1" min="0" required placeholder="如 1013.2"></div>
+          <div class="full btn-row"><button id="labEnvSubmitBtn" class="btn primary" type="submit">保存环境记录</button><button id="labEnvCancelBtn" class="btn secondary" type="button" onclick="clearLabEnvForm()">清空</button></div>
+        </form>
+      </div>
+      <div class="card" style="margin-top:14px"><h3>实验室环境记录</h3><div class="table-wrap"><table><thead><tr><th>日期</th><th>时间</th><th>天气</th><th>气温(℃)</th><th>湿度(%)</th><th>气压(hPa)</th><th>操作</th></tr></thead><tbody id="labEnvTable"></tbody></table></div></div>
+    </section>
+
+    <section id="care" class="page">
+      <div class="card"><h2>日常饲养操作记录</h2><div class="sub">按笼快速记录喂食、换水和更换垫料。仅勾选当日实际完成的操作。</div>
+        <form id="careForm" class="form-grid">
+          <div><label>日期 *</label><input id="cDate" type="date" required></div>
+          <div><label>笼号 *</label><select id="cCage" required></select></div>
+          <div><label>操作人 *</label><input id="cRecorder" required placeholder="请输入姓名"></div>
+          <div></div>
+          <div class="full"><label>本次完成的操作 *</label><div class="btn-row" style="margin-top:0">
+            <label class="pill" style="padding:9px 12px;cursor:pointer"><input id="cFeed" type="checkbox" style="width:auto;margin-right:7px">喂食</label>
+            <label class="pill" style="padding:9px 12px;cursor:pointer"><input id="cWater" type="checkbox" style="width:auto;margin-right:7px">换水</label>
+            <label class="pill" style="padding:9px 12px;cursor:pointer"><input id="cBedding" type="checkbox" style="width:auto;margin-right:7px">更换垫料</label>
+          </div></div>
+          <div><label>喂食量（g）</label><input id="cFeedAmount" type="number" step="0.1" min="0" placeholder="勾选喂食后填写"></div>
+          <div><label>换水量（mL）</label><input id="cWaterAmount" type="number" step="1" min="0" placeholder="勾选换水后填写"></div>
+          <div class="span2"><div class="notice">喂食量和换水量按<strong>本笼本次补充/更换的总量</strong>记录；未进行对应操作时可留空。</div></div>
+          <div class="full btn-row"><button id="careSubmitBtn" class="btn primary" type="submit">保存饲养记录</button><button id="careCancelBtn" class="btn secondary" type="button" onclick="clearCareForm()">清空</button></div>
+        </form>
+      </div>
+      <div class="card" style="margin-top:14px"><h3>饲养操作记录</h3><div class="table-wrap"><table><thead><tr><th>日期</th><th>笼号</th><th>喂食</th><th>喂食量(g)</th><th>换水</th><th>换水量(mL)</th><th>更换垫料</th><th>操作人</th><th>操作</th></tr></thead><tbody id="careTable"></tbody></table></div></div>
+    </section>
+
+    <section id="incidents" class="page">
+      <div class="card"><h2>动物特情记录</h2><div class="sub">用于记录打斗致伤/致死、动物死亡及其他异常事件，便于后续与体重、DAI和实验进程进行追溯。</div>
+        <form id="incidentForm" class="form-grid">
+          <div><label>日期 *</label><input id="iDate" type="date" required></div>
+          <div><label>笼号 *</label><select id="iCage" required></select></div>
+          <div><label>小鼠编号</label><select id="iMouse"><option value="">未指定/整笼事件</option></select></div>
+          <div><label>记录人 *</label><input id="iRecorder" required placeholder="请输入姓名"></div>
+          <div><label>特情类型 *</label><select id="iType" required><option value="">请选择</option><option>打斗致伤</option><option>打斗致死</option><option>动物死亡</option><option>精神/活动异常</option><option>采食/饮水异常</option><option>其他</option></select></div>
+          <div class="span2"><label>情况描述 *</label><input id="iDetail" required placeholder="如：背部咬伤、发现死亡、明显活动减少等"></div>
+          <div><label>处理措施</label><input id="iAction" placeholder="如：分笼、消毒、报告负责人等"></div>
+          <div class="full btn-row"><button id="incidentSubmitBtn" class="btn primary" type="submit">保存特情记录</button><button id="incidentCancelBtn" class="btn secondary" type="button" onclick="clearIncidentForm()">清空</button></div>
+        </form>
+      </div>
+      <div class="card" style="margin-top:14px"><h3>动物特情记录</h3><div class="table-wrap"><table><thead><tr><th>日期</th><th>笼号</th><th>小鼠编号</th><th>特情类型</th><th>情况描述</th><th>处理措施</th><th>记录人</th><th>操作</th></tr></thead><tbody id="incidentTable"></tbody></table></div></div>
+    </section>
+
+
+    <section id="facilityIncidents" class="page">
+      <div class="card"><h2>动物房/实验室特情记录</h2><div class="sub">用于记录动物房或实验室出现的特殊事项、异常情况及需要追溯的事件。</div>
+        <form id="facilityIncidentForm" class="form-grid">
+          <div><label>日期 *</label><input id="fiDate" type="date" required></div>
+          <div class="span2"><label>事项记录 *</label><input id="fiDetail" required placeholder="请输入事项或异常情况"></div>
+          <div><label>记录人 *</label><input id="fiRecorder" required placeholder="请输入姓名"></div>
+          <div class="full btn-row"><button id="facilityIncidentSubmitBtn" class="btn primary" type="submit">保存特情记录</button><button id="facilityIncidentCancelBtn" class="btn secondary" type="button" onclick="clearFacilityIncidentForm()">清空</button></div>
+        </form>
+      </div>
+      <div class="card" style="margin-top:14px"><h3>动物房/实验室特情记录</h3><div class="table-wrap"><table><thead><tr><th>日期</th><th>事项记录</th><th>记录人</th><th>操作</th></tr></thead><tbody id="facilityIncidentTable"></tbody></table></div></div>
+    </section>
+
+    <section id="medication" class="page">
+      <div class="card"><h2>给药记录</h2><div class="sub">按笼记录实验给药情况。给药量可直接填写实际记录值及单位，例如“0.2 mL”“10 mg/kg”。</div>
+        <form id="medicationForm" class="form-grid">
+          <div><label>日期 *</label><input id="gDate" type="date" required></div>
+          <div><label>笼号 *</label><select id="gCage" required></select></div>
+          <div><label>给药名称 *</label><input id="gName" required placeholder="如 DSS、头花蓼提取物、阳性对照药"></div>
+          <div><label>给药方式 *</label><select id="gRoute" required><option value="">请选择</option><option>灌胃</option><option>饮水给药</option><option>腹腔注射</option><option>皮下注射</option><option>静脉注射</option><option>其他</option></select></div>
+          <div><label>给药量 *</label><input id="gDose" required placeholder="如 0.2 mL / 10 mg/kg"></div>
+          <div><label>操作人 *</label><input id="gRecorder" required placeholder="请输入姓名"></div>
+          <div class="span2"><label>备注</label><input id="gNote" placeholder="如批次、配液浓度、给药异常等"></div>
+          <div class="full btn-row"><button id="medicationSubmitBtn" class="btn primary" type="submit">保存给药记录</button><button id="medicationCancelBtn" class="btn secondary" type="button" onclick="clearMedicationForm()">清空</button></div>
+        </form>
+      </div>
+      <div class="card" style="margin-top:14px"><h3>给药记录</h3><div class="table-wrap"><table><thead><tr><th>日期</th><th>笼号</th><th>给药名称</th><th>给药方式</th><th>给药量</th><th>操作人</th><th>备注</th><th>操作</th></tr></thead><tbody id="medicationTable"></tbody></table></div></div>
+    </section>
+
+    <section id="analysis" class="page">
+      <div class="card"><h2>趋势分析</h2><div class="form-grid" style="margin-bottom:12px"><div><label>查看指标</label><select id="chartMetric"><option value="dai">DAI</option><option value="lossPct">体重下降率（%）</option><option value="todayWeight">当日体重（g）</option></select></div><div><label>统计方式</label><select id="chartMode"><option value="group">按组平均</option><option value="mouse">按个体</option></select></div><div class="span2" style="display:flex;align-items:end"><button class="btn secondary" type="button" onclick="renderChart()">刷新图表</button></div></div><div class="chart-box"><canvas id="trendChart"></canvas></div></div>
+      <div class="card" style="margin-top:14px"><h3>说明</h3><div class="notice">“按组平均”会对同一日期、同一实验组的小鼠求平均值；“按个体”会逐只小鼠显示轨迹。当前版本为探索性可视化，后续可以继续加入误差条、SEM/SD、样本量n、异常值提示、死亡/人道终点标记等。</div></div>
+    </section>
+
+    <section id="data" class="page">
+      <div class="card"><h2>数据管理</h2><div class="grid cols-3">
+        <div><h3>Excel导出</h3><p class="sub">导出“动物档案”“DAI记录”“动物房环境”“实验室环境”“饲养操作记录”“给药记录”“动物特情记录”“场所特情记录”八个工作表。</p><button class="btn primary" onclick="exportExcel()">导出 Excel</button></div>
+        <div><h3>JSON备份</h3><p class="sub">用于整站备份或迁移到另一台设备。</p><div class="btn-row"><button class="btn secondary" onclick="exportJSON()">导出备份</button><label class="btn secondary" style="display:inline-block;margin:0;cursor:pointer">导入备份<input id="jsonFile" type="file" accept="application/json" hidden></label></div></div>
+        <div><h3>清空数据</h3><p class="sub">仅清除当前浏览器中的本地数据。</p><button class="btn danger" onclick="clearAllData()">清空全部数据</button></div>
+      </div></div>
+      <div class="card" style="margin-top:14px"><div class="notice danger-note"><strong>重要：</strong>浏览器本地数据不是服务器数据库。删除浏览器缓存、换设备、换浏览器或使用无痕模式都可能导致数据不可见。正式用于课题组前，建议升级为“登录 + 云数据库 + 自动备份”的共享版本。</div></div>
+    </section>
+    <div class="footer-note">UC Mouse Workstation · Release Candidate</div>
+  </main>
+</div>
+<script>
+  const KEY_MICE='ucws_mice_v1', KEY_REC='ucws_records_v1', KEY_CARE='ucws_care_v1', KEY_INC='ucws_incidents_v1', KEY_MED='ucws_medication_v1', KEY_AR_ENV='ucws_animal_room_env_v1', KEY_LAB_ENV='ucws_lab_env_v1', KEY_FAC_INC='ucws_facility_incidents_v1';
+  let mice=JSON.parse(localStorage.getItem(KEY_MICE)||'[]');
+  let records=JSON.parse(localStorage.getItem(KEY_REC)||'[]');
+  let careRecords=JSON.parse(localStorage.getItem(KEY_CARE)||'[]');
+  let incidents=JSON.parse(localStorage.getItem(KEY_INC)||'[]');
+  let medicationRecords=JSON.parse(localStorage.getItem(KEY_MED)||'[]');
+  let animalRoomEnvRecords=JSON.parse(localStorage.getItem(KEY_AR_ENV)||'[]');
+  let labEnvRecords=JSON.parse(localStorage.getItem(KEY_LAB_ENV)||'[]');
+  let facilityIncidents=JSON.parse(localStorage.getItem(KEY_FAC_INC)||'[]');
+  let chart;
+  let editingMouse=null, editingDaiUid=null, editingCareUid=null, editingIncidentUid=null, editingMedicationUid=null, editingAnimalRoomEnvUid=null, editingLabEnvUid=null, editingFacilityIncidentUid=null;
+  const today=()=>new Date().toISOString().slice(0,10);
+  const save=()=>{localStorage.setItem(KEY_MICE,JSON.stringify(mice));localStorage.setItem(KEY_REC,JSON.stringify(records));localStorage.setItem(KEY_CARE,JSON.stringify(careRecords));localStorage.setItem(KEY_INC,JSON.stringify(incidents));localStorage.setItem(KEY_MED,JSON.stringify(medicationRecords));localStorage.setItem(KEY_AR_ENV,JSON.stringify(animalRoomEnvRecords));localStorage.setItem(KEY_LAB_ENV,JSON.stringify(labEnvRecords));localStorage.setItem(KEY_FAC_INC,JSON.stringify(facilityIncidents));refreshAll();};
+  const esc=s=>String(s??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
+  function weightScoreFromPct(p){ if(!isFinite(p)||p<1)return 0; if(p<5)return 1; if(p<10)return 2; if(p<15)return 3; return 4; }
+  function calcDaiPreview(){
+    const b=parseFloat(dBaseWeight.value), t=parseFloat(dTodayWeight.value), stool=+dStool.value, blood=+dBlood.value;
+    if(b>0 && t>0){const pct=((b-t)/b)*100; const ws=weightScoreFromPct(pct); lossPct.textContent=pct.toFixed(2)+'%'; weightScore.textContent=ws; symptomScore.textContent=stool+' + '+blood; daiScore.textContent=((ws+stool+blood)/3).toFixed(2);} else {lossPct.textContent='—';weightScore.textContent='—';symptomScore.textContent=stool+' + '+blood;daiScore.textContent='—';}
+  }
+  function refreshMouseSelectors(){
+    const cage=dCage.value; const cages=[...new Set(mice.map(m=>m.cage))].sort(); dCage.innerHTML='<option value="">请选择</option>'+cages.map(c=>`<option ${c===cage?'selected':''}>${esc(c)}</option>`).join('');
+    updateMouseOptions();
+  }
+  function updateMouseOptions(){const cage=dCage.value;const selected=dMouse.value;const list=mice.filter(m=>!cage||m.cage===cage);dMouse.innerHTML='<option value="">请选择</option>'+list.map(m=>`<option value="${esc(m.id)}" ${m.id===selected?'selected':''}>${esc(m.id)}</option>`).join('');fillMouseData();}
+  function refreshCareIncidentSelectors(){
+    const cages=[...new Set(mice.map(m=>m.cage))].sort();
+    const careSel=cCage.value, incSel=iCage.value, medSel=gCage.value;
+    cCage.innerHTML='<option value="">请选择</option>'+cages.map(c=>`<option value="${esc(c)}" ${c===careSel?'selected':''}>${esc(c)}</option>`).join('');
+    iCage.innerHTML='<option value="">请选择</option>'+cages.map(c=>`<option value="${esc(c)}" ${c===incSel?'selected':''}>${esc(c)}</option>`).join('');
+    gCage.innerHTML='<option value="">请选择</option>'+cages.map(c=>`<option value="${esc(c)}" ${c===medSel?'selected':''}>${esc(c)}</option>`).join('');
+    updateIncidentMouseOptions();
+  }
+  function updateIncidentMouseOptions(){
+    const cage=iCage.value, selected=iMouse.value;
+    const list=mice.filter(m=>!cage||m.cage===cage);
+    iMouse.innerHTML='<option value="">未指定/整笼事件</option>'+list.map(m=>`<option value="${esc(m.id)}" ${m.id===selected?'selected':''}>${esc(m.id)}</option>`).join('');
+  }
+  function fillMouseData(){const m=mice.find(x=>x.cage===dCage.value&&x.id===dMouse.value);if(m){dGroup.value=m.group||'';dBaseDate.value=m.baseDate||'';dBaseWeight.value=m.baseWeight||'';}else{dGroup.value='';}calcDaiPreview();}
+  mouseForm.addEventListener('submit',e=>{e.preventDefault();
+    const obj={cage:mCage.value.trim(),id:mId.value.trim(),group:mGroup.value.trim(),sex:mSex.value,baseDate:mBaseDate.value,baseWeight:mBaseWeight.value?+mBaseWeight.value:null,note:mNote.value.trim()};
+    const duplicate=mice.some(m=>m.cage===obj.cage&&m.id===obj.id&&(!editingMouse||!(m.cage===editingMouse.cage&&m.id===editingMouse.id)));
+    if(duplicate){alert('该笼号下已存在相同小鼠编号。');return;}
+    if(editingMouse){
+      const idx=mice.findIndex(m=>m.cage===editingMouse.cage&&m.id===editingMouse.id);
+      if(idx<0){alert('未找到原小鼠档案，请刷新后重试。');clearMouseForm();return;}
+      const old={...editingMouse}; mice[idx]=obj;
+      if(old.cage!==obj.cage||old.id!==obj.id){
+        records.forEach(r=>{if(r.cage===old.cage&&r.mouseId===old.id){r.cage=obj.cage;r.mouseId=obj.id;}});
+        incidents.forEach(r=>{if(r.cage===old.cage&&r.mouseId===old.id){r.cage=obj.cage;r.mouseId=obj.id;}});
+      }
+      editingMouse=null; save(); clearMouseForm(); alert('小鼠档案已更新。');
+    }else{mice.push(obj);save();clearMouseForm();alert('已保存小鼠档案。');}
+  });
+  function clearMouseForm(){editingMouse=null;mouseForm.reset();mouseSubmitBtn.textContent='保存小鼠档案';mouseCancelBtn.textContent='清空';}
+  function editMouse(cage,id){
+    const m=mice.find(x=>x.cage===cage&&x.id===id); if(!m)return;
+    editingMouse={cage:m.cage,id:m.id}; mCage.value=m.cage;mId.value=m.id;mGroup.value=m.group||'';mSex.value=m.sex||'未记录';mBaseDate.value=m.baseDate||'';mBaseWeight.value=m.baseWeight??'';mNote.value=m.note||'';
+    mouseSubmitBtn.textContent='更新小鼠档案';mouseCancelBtn.textContent='取消编辑';showPage('mice');mouseForm.scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  daiForm.addEventListener('submit',e=>{e.preventDefault();const b=+dBaseWeight.value,t=+dTodayWeight.value;if(!(b>0&&t>0)){alert('请输入有效体重。');return;}const pct=((b-t)/b)*100, ws=weightScoreFromPct(pct), stool=+dStool.value,blood=+dBlood.value;
+    const rec={uid:editingDaiUid||Date.now()+'_'+Math.random().toString(16).slice(2),date:dDate.value,cage:dCage.value,mouseId:dMouse.value,group:dGroup.value,baseDate:dBaseDate.value,baseWeight:b,todayWeight:t,lossPct:+pct.toFixed(4),weightScore:ws,stoolScore:stool,bloodScore:blood,dai:+((ws+stool+blood)/3).toFixed(4),recorder:dRecorder.value.trim(),note:dNote.value.trim()};
+    if(editingDaiUid){const idx=records.findIndex(r=>r.uid===editingDaiUid);if(idx<0){alert('未找到原DAI记录。');return;}records[idx]=rec;editingDaiUid=null;save();alert('DAI记录已更新。');clearDaiForm(true);}else{records.push(rec);save();alert('DAI记录已保存。');clearDaiForm(true);}
+  });
+  function clearDaiForm(keepDate=false){const date=dDate.value;const recorder=dRecorder.value;editingDaiUid=null;daiForm.reset();dDate.value=keepDate?(date||today()):today();dRecorder.value=recorder;daiSubmitBtn.textContent='保存DAI记录';daiCancelBtn.textContent='清空';refreshMouseSelectors();calcDaiPreview();}
+  function editRecord(uid){const r=records.find(x=>x.uid===uid);if(!r)return;editingDaiUid=uid;dDate.value=r.date;dCage.value=r.cage;updateMouseOptions();dMouse.value=r.mouseId;fillMouseData();dGroup.value=r.group||'';dBaseDate.value=r.baseDate||'';dBaseWeight.value=r.baseWeight;dTodayWeight.value=r.todayWeight;dStool.value=String(r.stoolScore);dBlood.value=String(r.bloodScore);dRecorder.value=r.recorder||'';dNote.value=r.note||'';daiSubmitBtn.textContent='更新DAI记录';daiCancelBtn.textContent='取消编辑';calcDaiPreview();showPage('dai');daiForm.scrollIntoView({behavior:'smooth',block:'start'});}
+  careForm.addEventListener('submit',e=>{e.preventDefault();if(!cFeed.checked&&!cWater.checked&&!cBedding.checked){alert('请至少勾选一项已完成的饲养操作。');return;}if(cFeed.checked&&!(+cFeedAmount.value>0)){alert('已勾选喂食，请填写喂食量。');return;}if(cWater.checked&&!(+cWaterAmount.value>0)){alert('已勾选换水，请填写换水量。');return;}
+    const rec={uid:editingCareUid||Date.now()+'_'+Math.random().toString(16).slice(2),date:cDate.value,cage:cCage.value,feed:cFeed.checked,feedAmount:cFeed.checked?+cFeedAmount.value:null,water:cWater.checked,waterAmount:cWater.checked?+cWaterAmount.value:null,bedding:cBedding.checked,recorder:cRecorder.value.trim()};
+    if(editingCareUid){const idx=careRecords.findIndex(r=>r.uid===editingCareUid);if(idx<0)return;careRecords[idx]=rec;editingCareUid=null;save();alert('饲养操作记录已更新。');clearCareForm(true);}else{careRecords.push(rec);save();alert('饲养操作记录已保存。');clearCareForm(true);}
+  });
+  function clearCareForm(keepDate=false){const date=cDate.value,rec=cRecorder.value;editingCareUid=null;careForm.reset();cDate.value=keepDate?(date||today()):today();cRecorder.value=rec;careSubmitBtn.textContent='保存饲养记录';careCancelBtn.textContent='清空';refreshCareIncidentSelectors();}
+  function editCare(uid){const r=careRecords.find(x=>x.uid===uid);if(!r)return;editingCareUid=uid;cDate.value=r.date;refreshCareIncidentSelectors();cCage.value=r.cage;cFeed.checked=!!r.feed;cFeedAmount.value=r.feedAmount??'';cWater.checked=!!r.water;cWaterAmount.value=r.waterAmount??'';cBedding.checked=!!r.bedding;cRecorder.value=r.recorder||'';careSubmitBtn.textContent='更新饲养记录';careCancelBtn.textContent='取消编辑';showPage('care');careForm.scrollIntoView({behavior:'smooth',block:'start'});}
+  incidentForm.addEventListener('submit',e=>{e.preventDefault();const rec={uid:editingIncidentUid||Date.now()+'_'+Math.random().toString(16).slice(2),date:iDate.value,cage:iCage.value,mouseId:iMouse.value,type:iType.value,detail:iDetail.value.trim(),action:iAction.value.trim(),recorder:iRecorder.value.trim()};if(editingIncidentUid){const idx=incidents.findIndex(r=>r.uid===editingIncidentUid);if(idx<0)return;incidents[idx]=rec;editingIncidentUid=null;save();alert('动物特情记录已更新。');clearIncidentForm(true);}else{incidents.push(rec);save();alert('动物特情记录已保存。');clearIncidentForm(true);}});
+  function clearIncidentForm(keepDate=false){const date=iDate.value,rec=iRecorder.value;editingIncidentUid=null;incidentForm.reset();iDate.value=keepDate?(date||today()):today();iRecorder.value=rec;incidentSubmitBtn.textContent='保存特情记录';incidentCancelBtn.textContent='清空';refreshCareIncidentSelectors();}
+  function editIncident(uid){const r=incidents.find(x=>x.uid===uid);if(!r)return;editingIncidentUid=uid;iDate.value=r.date;refreshCareIncidentSelectors();iCage.value=r.cage;updateIncidentMouseOptions();iMouse.value=r.mouseId||'';iType.value=r.type||'';iDetail.value=r.detail||'';iAction.value=r.action||'';iRecorder.value=r.recorder||'';incidentSubmitBtn.textContent='更新特情记录';incidentCancelBtn.textContent='取消编辑';showPage('incidents');incidentForm.scrollIntoView({behavior:'smooth',block:'start'});}
+  medicationForm.addEventListener('submit',e=>{e.preventDefault();const rec={uid:editingMedicationUid||Date.now()+'_'+Math.random().toString(16).slice(2),date:gDate.value,cage:gCage.value,name:gName.value.trim(),route:gRoute.value,dose:gDose.value.trim(),recorder:gRecorder.value.trim(),note:gNote.value.trim()};if(editingMedicationUid){const idx=medicationRecords.findIndex(r=>r.uid===editingMedicationUid);if(idx<0)return;medicationRecords[idx]=rec;editingMedicationUid=null;save();alert('给药记录已更新。');clearMedicationForm(true);}else{medicationRecords.push(rec);save();alert('给药记录已保存。');clearMedicationForm(true);}});
+  function clearMedicationForm(keepDate=false){const date=gDate.value,rec=gRecorder.value;editingMedicationUid=null;medicationForm.reset();gDate.value=keepDate?(date||today()):today();gRecorder.value=rec;medicationSubmitBtn.textContent='保存给药记录';medicationCancelBtn.textContent='清空';refreshCareIncidentSelectors();}
+  function editMedication(uid){const r=medicationRecords.find(x=>x.uid===uid);if(!r)return;editingMedicationUid=uid;gDate.value=r.date;refreshCareIncidentSelectors();gCage.value=r.cage;gName.value=r.name||'';gRoute.value=r.route||'';gDose.value=r.dose||'';gRecorder.value=r.recorder||'';gNote.value=r.note||'';medicationSubmitBtn.textContent='更新给药记录';medicationCancelBtn.textContent='取消编辑';showPage('medication');medicationForm.scrollIntoView({behavior:'smooth',block:'start'});}
+  function envRecordFrom(prefix){
+    const q=id=>document.getElementById(prefix+id);
+    return {uid:crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random()),date:q('Date').value,time:q('Time').value,weather:q('Weather').value.trim(),temp:+q('Temp').value,humidity:+q('Humidity').value,pressure:+q('Pressure').value};
+  }
+  animalRoomEnvForm.addEventListener('submit',e=>{e.preventDefault();const rec=envRecordFrom('ar');if(editingAnimalRoomEnvUid){rec.uid=editingAnimalRoomEnvUid;const idx=animalRoomEnvRecords.findIndex(x=>x.uid===editingAnimalRoomEnvUid);if(idx>=0)animalRoomEnvRecords[idx]=rec;editingAnimalRoomEnvUid=null;save();alert('动物房环境记录已更新。');}else{animalRoomEnvRecords.push(rec);save();alert('动物房环境记录已保存。');}clearAnimalRoomEnvForm(true);});
+  labEnvForm.addEventListener('submit',e=>{e.preventDefault();const rec=envRecordFrom('le');if(editingLabEnvUid){rec.uid=editingLabEnvUid;const idx=labEnvRecords.findIndex(x=>x.uid===editingLabEnvUid);if(idx>=0)labEnvRecords[idx]=rec;editingLabEnvUid=null;save();alert('实验室环境记录已更新。');}else{labEnvRecords.push(rec);save();alert('实验室环境记录已保存。');}clearLabEnvForm(true);});
+  function clearAnimalRoomEnvForm(keepDate=false){const d=arDate.value;editingAnimalRoomEnvUid=null;animalRoomEnvForm.reset();arDate.value=keepDate?(d||today()):today();animalRoomEnvSubmitBtn.textContent='保存环境记录';animalRoomEnvCancelBtn.textContent='清空';}
+  function clearLabEnvForm(keepDate=false){const d=leDate.value;editingLabEnvUid=null;labEnvForm.reset();leDate.value=keepDate?(d||today()):today();labEnvSubmitBtn.textContent='保存环境记录';labEnvCancelBtn.textContent='清空';}
+  function editAnimalRoomEnv(uid){const r=animalRoomEnvRecords.find(x=>x.uid===uid);if(!r)return;editingAnimalRoomEnvUid=uid;arDate.value=r.date;arTime.value=r.time;arWeather.value=r.weather;arTemp.value=r.temp;arHumidity.value=r.humidity;arPressure.value=r.pressure;animalRoomEnvSubmitBtn.textContent='更新环境记录';animalRoomEnvCancelBtn.textContent='取消编辑';showPage('animalRoomEnv');animalRoomEnvForm.scrollIntoView({behavior:'smooth',block:'start'});}
+  function editLabEnv(uid){const r=labEnvRecords.find(x=>x.uid===uid);if(!r)return;editingLabEnvUid=uid;leDate.value=r.date;leTime.value=r.time;leWeather.value=r.weather;leTemp.value=r.temp;leHumidity.value=r.humidity;lePressure.value=r.pressure;labEnvSubmitBtn.textContent='更新环境记录';labEnvCancelBtn.textContent='取消编辑';showPage('labEnv');labEnvForm.scrollIntoView({behavior:'smooth',block:'start'});}
+  function deleteAnimalRoomEnv(uid){if(confirm('确认删除这条动物房环境记录？')){animalRoomEnvRecords=animalRoomEnvRecords.filter(r=>r.uid!==uid);save();}}
+  function deleteLabEnv(uid){if(confirm('确认删除这条实验室环境记录？')){labEnvRecords=labEnvRecords.filter(r=>r.uid!==uid);save();}}
+  facilityIncidentForm.addEventListener('submit',e=>{e.preventDefault();const rec={uid:editingFacilityIncidentUid||(crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random())),date:fiDate.value,detail:fiDetail.value.trim(),recorder:fiRecorder.value.trim()};if(editingFacilityIncidentUid){const idx=facilityIncidents.findIndex(x=>x.uid===editingFacilityIncidentUid);if(idx>=0)facilityIncidents[idx]=rec;editingFacilityIncidentUid=null;save();alert('场所特情记录已更新。');}else{facilityIncidents.push(rec);save();alert('场所特情记录已保存。');}clearFacilityIncidentForm(true);});
+  function clearFacilityIncidentForm(keepDate=false){const d=fiDate.value,rec=fiRecorder.value;editingFacilityIncidentUid=null;facilityIncidentForm.reset();fiDate.value=keepDate?(d||today()):today();fiRecorder.value=rec;facilityIncidentSubmitBtn.textContent='保存特情记录';facilityIncidentCancelBtn.textContent='清空';}
+  function editFacilityIncident(uid){const r=facilityIncidents.find(x=>x.uid===uid);if(!r)return;editingFacilityIncidentUid=uid;fiDate.value=r.date;fiDetail.value=r.detail||'';fiRecorder.value=r.recorder||'';facilityIncidentSubmitBtn.textContent='更新特情记录';facilityIncidentCancelBtn.textContent='取消编辑';showPage('facilityIncidents');facilityIncidentForm.scrollIntoView({behavior:'smooth',block:'start'});}
+  function deleteFacilityIncident(uid){if(confirm('确认删除这条动物房/实验室特情记录？')){facilityIncidents=facilityIncidents.filter(r=>r.uid!==uid);save();}}
+  iCage.addEventListener('change',updateIncidentMouseOptions);
+  function deleteCare(uid){if(confirm('确认删除这条饲养操作记录？')){careRecords=careRecords.filter(r=>r.uid!==uid);save();}}
+  function deleteIncident(uid){if(confirm('确认删除这条动物特情记录？')){incidents=incidents.filter(r=>r.uid!==uid);save();}}
+  function deleteMedication(uid){if(confirm('确认删除这条给药记录？')){medicationRecords=medicationRecords.filter(r=>r.uid!==uid);save();}}
+  [dBaseWeight,dTodayWeight,dStool,dBlood].forEach(el=>el.addEventListener('input',calcDaiPreview));dCage.addEventListener('change',updateMouseOptions);dMouse.addEventListener('change',fillMouseData);
+  function deleteMouse(cage,id){if(records.some(r=>r.cage===cage&&r.mouseId===id)){alert('该小鼠已有DAI记录，不能直接删除档案。请先处理相关评分记录。');return;}if(confirm(`确认删除 ${cage} / ${id}？`)){mice=mice.filter(m=>!(m.cage===cage&&m.id===id));save();}}
+  function deleteRecord(uid){if(confirm('确认删除这条DAI记录？')){records=records.filter(r=>r.uid!==uid);save();}}
+  function refreshTables(){
+    miceTable.innerHTML=mice.length?mice.map(m=>`<tr><td>${esc(m.cage)}</td><td>${esc(m.id)}</td><td><span class="pill">${esc(m.group)}</span></td><td>${esc(m.sex)}</td><td>${esc(m.baseDate)}</td><td>${m.baseWeight??''}</td><td>${esc(m.note)}</td><td><button class="btn secondary" onclick='editMouse(${JSON.stringify(m.cage)},${JSON.stringify(m.id)})'>编辑</button> <button class="btn danger" onclick='deleteMouse(${JSON.stringify(m.cage)},${JSON.stringify(m.id)})'>删除</button></td></tr>`).join(''):'<tr><td colspan="8">暂无数据</td></tr>';
+    const sorted=[...records].sort((a,b)=>b.date.localeCompare(a.date));
+    recordsTable.innerHTML=sorted.length?sorted.map(r=>`<tr><td>${r.date}</td><td>${esc(r.group)}</td><td>${esc(r.cage)}</td><td>${esc(r.mouseId)}</td><td>${r.baseWeight.toFixed(2)}</td><td>${r.todayWeight.toFixed(2)}</td><td>${r.lossPct.toFixed(2)}%</td><td>${r.weightScore}</td><td>${r.stoolScore}</td><td>${r.bloodScore}</td><td><strong>${r.dai.toFixed(2)}</strong></td><td>${esc(r.recorder)}</td><td>${esc(r.note)}</td><td><button class="btn secondary" onclick="editRecord('${r.uid}')">编辑</button> <button class="btn danger" onclick="deleteRecord('${r.uid}')">删除</button></td></tr>`).join(''):'<tr><td colspan="14">暂无数据</td></tr>';
+    recentTable.innerHTML=sorted.slice(0,8).map(r=>`<tr><td>${r.date}</td><td>${esc(r.cage)}</td><td>${esc(r.mouseId)}</td><td><strong>${r.dai.toFixed(2)}</strong></td><td>${esc(r.recorder)}</td></tr>`).join('')||'<tr><td colspan="5">暂无记录</td></tr>';
+    const careSorted=[...careRecords].sort((a,b)=>b.date.localeCompare(a.date));
+    careTable.innerHTML=careSorted.length?careSorted.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.cage)}</td><td>${r.feed?'✓':'—'}</td><td>${r.feed?(r.feedAmount??'—'):'—'}</td><td>${r.water?'✓':'—'}</td><td>${r.water?(r.waterAmount??'—'):'—'}</td><td>${r.bedding?'✓':'—'}</td><td>${esc(r.recorder)}</td><td><button class="btn secondary" onclick="editCare('${r.uid}')">编辑</button> <button class="btn danger" onclick="deleteCare('${r.uid}')">删除</button></td></tr>`).join(''):'<tr><td colspan="9">暂无数据</td></tr>';
+    const incSorted=[...incidents].sort((a,b)=>b.date.localeCompare(a.date));
+    incidentTable.innerHTML=incSorted.length?incSorted.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.cage)}</td><td>${esc(r.mouseId||'整笼/未指定')}</td><td><span class="pill">${esc(r.type)}</span></td><td>${esc(r.detail)}</td><td>${esc(r.action)}</td><td>${esc(r.recorder)}</td><td><button class="btn secondary" onclick="editIncident('${r.uid}')">编辑</button> <button class="btn danger" onclick="deleteIncident('${r.uid}')">删除</button></td></tr>`).join(''):'<tr><td colspan="8">暂无数据</td></tr>';
+    const medSorted=[...medicationRecords].sort((a,b)=>b.date.localeCompare(a.date));
+    medicationTable.innerHTML=medSorted.length?medSorted.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.cage)}</td><td>${esc(r.name)}</td><td><span class="pill">${esc(r.route)}</span></td><td>${esc(r.dose)}</td><td>${esc(r.recorder)}</td><td>${esc(r.note)}</td><td><button class="btn secondary" onclick="editMedication('${r.uid}')">编辑</button> <button class="btn danger" onclick="deleteMedication('${r.uid}')">删除</button></td></tr>`).join(''):'<tr><td colspan="8">暂无数据</td></tr>';
+    const arSorted=[...animalRoomEnvRecords].sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
+    animalRoomEnvTable.innerHTML=arSorted.length?arSorted.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.time)}</td><td>${esc(r.weather)}</td><td>${r.temp}</td><td>${r.humidity}</td><td>${r.pressure}</td><td><button class="btn secondary" onclick="editAnimalRoomEnv('${r.uid}')">编辑</button> <button class="btn danger" onclick="deleteAnimalRoomEnv('${r.uid}')">删除</button></td></tr>`).join(''):'<tr><td colspan="7">暂无数据</td></tr>';
+    const leSorted=[...labEnvRecords].sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
+    labEnvTable.innerHTML=leSorted.length?leSorted.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.time)}</td><td>${esc(r.weather)}</td><td>${r.temp}</td><td>${r.humidity}</td><td>${r.pressure}</td><td><button class="btn secondary" onclick="editLabEnv('${r.uid}')">编辑</button> <button class="btn danger" onclick="deleteLabEnv('${r.uid}')">删除</button></td></tr>`).join(''):'<tr><td colspan="7">暂无数据</td></tr>';
+    const fiSorted=[...facilityIncidents].sort((a,b)=>b.date.localeCompare(a.date));
+    facilityIncidentTable.innerHTML=fiSorted.length?fiSorted.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.detail)}</td><td>${esc(r.recorder)}</td><td><button class="btn secondary" onclick="editFacilityIncident('${r.uid}')">编辑</button> <button class="btn danger" onclick="deleteFacilityIncident('${r.uid}')">删除</button></td></tr>`).join(''):'<tr><td colspan="4">暂无数据</td></tr>';
+
+  }
+  function refreshMetrics(){metricMice.textContent=mice.length;metricRecords.textContent=records.length;metricCages.textContent=new Set(mice.map(m=>m.cage)).size;metricToday.textContent=records.filter(r=>r.date===today()).length;metricCare.textContent=careRecords.length;metricIncidents.textContent=incidents.length;metricMedication.textContent=medicationRecords.length;}
+  function renderChart(){
+    const metric=chartMetric.value, mode=chartMode.value; const labelMap={dai:'DAI',lossPct:'体重下降率（%）',todayWeight:'当日体重（g）'};
+    const dates=[...new Set(records.map(r=>r.date))].sort(); let datasets=[];
+    if(mode==='group'){
+      const groups=[...new Set(records.map(r=>r.group||'未分组'))];
+      datasets=groups.map(g=>({label:g,data:dates.map(d=>{const arr=records.filter(r=>r.date===d&&(r.group||'未分组')===g).map(r=>+r[metric]);return arr.length?+(arr.reduce((a,b)=>a+b,0)/arr.length).toFixed(3):null;}),spanGaps:true,tension:.2}));
+    }else{
+      const ids=[...new Set(records.map(r=>`${r.cage}/${r.mouseId}`))];
+      datasets=ids.map(id=>({label:id,data:dates.map(d=>{const r=records.find(x=>x.date===d&&`${x.cage}/${x.mouseId}`===id);return r?+r[metric]:null;}),spanGaps:true,tension:.2}));
+    }
+    if(chart)chart.destroy();chart=new Chart(document.getElementById('trendChart'),{type:'line',data:{labels:dates,datasets},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'nearest',intersect:false},plugins:{legend:{position:'bottom'}},scales:{y:{title:{display:true,text:labelMap[metric]}},x:{title:{display:true,text:'日期'}}}}});
+  }
+  function exportExcel(){
+    if(typeof XLSX==='undefined'){alert('Excel组件加载失败。请联网后重试，或使用JSON备份。');return;}
+    const wb=XLSX.utils.book_new();
+    const mouseRows=mice.map(m=>({'笼号':m.cage,'小鼠编号':m.id,'实验分组':m.group,'性别':m.sex,'初始体重记录日期':m.baseDate,'初始体重(g)':m.baseWeight,'备注':m.note}));
+    const recRows=records.map(r=>({'实验日期':r.date,'笼号':r.cage,'小鼠编号':r.mouseId,'实验分组':r.group,'初始体重记录日期':r.baseDate,'初始体重(g)':r.baseWeight,'当日体重(g)':r.todayWeight,'体重下降率(%)':r.lossPct,'体重下降评分':r.weightScore,'粪便评分':r.stoolScore,'便血评分':r.bloodScore,'DAI':r.dai,'记录人':r.recorder,'备注':r.note}));
+    const careRows=careRecords.map(r=>({'日期':r.date,'笼号':r.cage,'喂食':r.feed?'是':'否','喂食量(g)':r.feedAmount??'','换水':r.water?'是':'否','换水量(mL)':r.waterAmount??'','更换垫料':r.bedding?'是':'否','操作人':r.recorder}));
+    const incRows=incidents.map(r=>({'日期':r.date,'笼号':r.cage,'小鼠编号':r.mouseId||'整笼/未指定','特情类型':r.type,'情况描述':r.detail,'处理措施':r.action,'记录人':r.recorder}));
+    const medRows=medicationRecords.map(r=>({'日期':r.date,'笼号':r.cage,'给药名称':r.name,'给药方式':r.route,'给药量':r.dose,'操作人':r.recorder,'备注':r.note}));
+    const arRows=animalRoomEnvRecords.map(r=>({'日期':r.date,'时间':r.time,'天气':r.weather,'气温(℃)':r.temp,'湿度(%)':r.humidity,'气压(hPa)':r.pressure}));
+    const leRows=labEnvRecords.map(r=>({'日期':r.date,'时间':r.time,'天气':r.weather,'气温(℃)':r.temp,'湿度(%)':r.humidity,'气压(hPa)':r.pressure}));
+    const fiRows=facilityIncidents.map(r=>({'日期':r.date,'事项记录':r.detail,'记录人':r.recorder}));
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(mouseRows),'动物档案');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(recRows),'DAI记录');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(arRows),'动物房环境');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(leRows),'实验室环境');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(careRows),'饲养操作记录');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(medRows),'给药记录');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(incRows),'动物特情记录');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(fiRows),'场所特情记录');XLSX.writeFile(wb,`UC小鼠实验数据_${today()}.xlsx`);
+  }
+  function exportJSON(){const blob=new Blob([JSON.stringify({version:'2.0-RC',exportedAt:new Date().toISOString(),mice,records,careRecords,incidents,medicationRecords,animalRoomEnvRecords,labEnvRecords,facilityIncidents},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`UC工作站备份_${today()}.json`;a.click();URL.revokeObjectURL(a.href);}
+  jsonFile.addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const reader=new FileReader();reader.onload=()=>{try{const x=JSON.parse(reader.result);if(!Array.isArray(x.mice)||!Array.isArray(x.records))throw 0;if(confirm('导入会覆盖当前本地数据，是否继续？')){mice=x.mice;records=x.records;careRecords=Array.isArray(x.careRecords)?x.careRecords:[];incidents=Array.isArray(x.incidents)?x.incidents:[];medicationRecords=Array.isArray(x.medicationRecords)?x.medicationRecords:[];animalRoomEnvRecords=Array.isArray(x.animalRoomEnvRecords)?x.animalRoomEnvRecords:[];labEnvRecords=Array.isArray(x.labEnvRecords)?x.labEnvRecords:[];facilityIncidents=Array.isArray(x.facilityIncidents)?x.facilityIncidents:[];save();alert('导入完成。');}}catch{alert('备份文件格式不正确。');}e.target.value='';};reader.readAsText(f);});
+  function clearAllData(){if(confirm('这会永久清空当前浏览器中的全部动物档案、DAI、环境、饲养、给药和特情记录。确定继续？')){mice=[];records=[];careRecords=[];incidents=[];medicationRecords=[];animalRoomEnvRecords=[];labEnvRecords=[];facilityIncidents=[];save();}}
+  function refreshAll(){refreshMetrics();refreshTables();refreshMouseSelectors();refreshCareIncidentSelectors();renderChart();}
+  function showPage(pageId){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===pageId));document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===pageId));if(pageId==='analysis')renderChart();}
+  document.querySelectorAll('nav button').forEach(btn=>btn.addEventListener('click',()=>showPage(btn.dataset.page)));
+  dDate.value=today();cDate.value=today();iDate.value=today();gDate.value=today();arDate.value=today();leDate.value=today();fiDate.value=today();refreshAll();calcDaiPreview();
+</script>
+</body>
+</html>
