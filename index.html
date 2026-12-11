@@ -45,12 +45,29 @@
     .footer-note{text-align:center;color:var(--muted);font-size:12px;padding:20px}
     @media(max-width:1000px){.app{grid-template-columns:1fr}nav{position:static;display:flex;overflow:auto}nav button{min-width:130px;text-align:center}.grid.cols-4,.grid.cols-3{grid-template-columns:repeat(2,1fr)}.form-grid{grid-template-columns:repeat(2,1fr)}}
     @media(max-width:620px){.header-wrap{align-items:flex-start}.status{display:none}.grid.cols-4,.grid.cols-3,.grid.cols-2,.form-grid,.score-box{grid-template-columns:1fr}.span2{grid-column:span 1}.app{padding:0 10px}.card{padding:14px}}
+    /* V2.5: independent scrolling record tables and always-accessible controls */
+    .dai-records-card{min-width:0}
+    .dai-records-card .record-scroll{max-height:clamp(200px,55vh,580px);overflow:auto;overscroll-behavior:contain;scrollbar-width:auto}
+    .dai-records-card .record-scroll table{border-collapse:separate;border-spacing:0;min-width:1150px}
+    .dai-records-card .record-scroll th{z-index:2;white-space:normal;min-width:68px}
+    .dai-records-card .record-scroll th:first-child,.dai-records-card .record-scroll td:first-child:not([colspan]){position:sticky;left:0;min-width:124px;width:124px;box-shadow:2px 0 0 var(--line);z-index:1;background:#fff}
+    .dai-records-card .record-scroll th:first-child{z-index:3;background:#eef5ff}
+    .dai-records-card .record-scroll td{background:#fff;padding:8px 9px}
+    .dai-records-card .record-scroll tr:nth-child(even) td{background:#f8fbff}
+    .dai-records-card .record-scroll td .btn{padding:7px 9px;font-size:12px;border-radius:7px}
+    .dai-records-card .record-scroll .record-note{white-space:normal;min-width:140px;max-width:260px;overflow-wrap:anywhere}
+    .table-scroll-top{overflow-x:auto;overflow-y:hidden;height:20px;margin:4px 0 7px;border-radius:6px;background:#f2f6fc;scrollbar-width:auto}
+    .table-scroll-top > div{height:1px}
+    .table-scroll-top[hidden]{display:none}
+    .record-scroll:focus-visible,.table-scroll-top:focus-visible{outline:2px solid var(--primary-2);outline-offset:2px}
+    .weight-source{display:block;font-size:12px;color:#337fcf;line-height:1.45;margin-top:5px;min-height:2.9em;overflow-wrap:anywhere}
+    .weight-source.warning{color:#9b5423;font-weight:600}
   </style>
 </head>
 <body>
 <header>
   <div class="header-wrap">
-    <div class="brand"><div class="logo">UC</div><div><h1>UC小鼠实验管理工作站</h1><p>Mouse Experiment Management & DAI Workstation · V2.4 正式版</p></div></div>
+    <div class="brand"><div class="logo">UC</div><div><h1>UC小鼠实验管理工作站</h1><p>Mouse Experiment Management & DAI Workstation · V2.5 正式版</p></div></div>
     <div class="status">数据保存位置：当前浏览器 LocalStorage</div>
   </div>
 </header>
@@ -105,7 +122,7 @@
     </section>
 
     <section id="dai" class="page">
-      <div class="card"><h2>DAI评分录入</h2><div class="sub">体重下降率由“初始体重”和“当日体重”自动计算，不需要人工填写。</div>
+      <div class="card"><h2>DAI评分录入</h2><div class="sub">体重下降率自动计算。同一实验日期、笼号、小鼠编号匹配时，自动读取五分法Cooper DAI中已保存的当日体重；两套症状评分分别录入。</div>
         <form id="daiForm" class="form-grid">
           <div><label>实验当日日期 *</label><input id="dDate" type="date" required></div>
           <div><label>笼号 *</label><select id="dCage" required></select></div>
@@ -113,7 +130,7 @@
           <div><label>实验分组</label><input id="dGroup" readonly></div>
           <div><label>初始体重记录日期 *</label><input id="dBaseDate" type="date" required></div>
           <div><label>初始体重（g） *</label><input id="dBaseWeight" type="number" step="0.01" min="0" required></div>
-          <div><label>当日体重（g） *</label><input id="dTodayWeight" type="number" step="0.01" min="0" required></div>
+          <div><label>当日体重（g） *</label><input id="dTodayWeight" type="number" step="0.01" min="0" required aria-describedby="dWeightSource"><small id="dWeightSource" class="weight-source" role="status"></small></div>
           <div><label>记录人姓名 *</label><input id="dRecorder" required placeholder="请输入姓名"></div>
           <div><label>粪便性状 *</label><select id="dStool" required><option value="0">正常成形（0分）</option><option value="2">松散/软便（2分）</option><option value="4">腹泻/稀水样（4分）</option></select></div>
           <div><label>便血情况 *</label><select id="dBlood" required><option value="0">阴性/无血（0分）</option><option value="2">隐血阳性/轻度可见（2分）</option><option value="4">明显肉眼血便（4分）</option></select></div>
@@ -133,11 +150,11 @@
     </section>
 
     <section id="records" class="page">
-      <div class="card"><h2>DAI评分记录</h2><div class="sub">可按日期、分组、笼号和个体回看。平均分与总和分同时保留；旧记录按原始三项评分补算总和分，缺失分项不补零。</div><div class="table-wrap"><table><thead><tr><th>日期</th><th>分组</th><th>笼号</th><th>编号</th><th>初始体重</th><th>当日体重</th><th>下降率</th><th>体重分</th><th>粪便分</th><th>便血分</th><th>DAI 平均分（0–4）</th><th>DAI 总和分（0–12）</th><th>记录人</th><th>备注</th><th>操作</th></tr></thead><tbody id="recordsTable"></tbody></table></div></div>
+      <div class="card dai-records-card"><h2>DAI评分记录</h2><div class="sub">可按日期、分组、笼号和个体回看。平均分与总和分同时保留；旧记录按原始三项评分补算总和分，缺失分项不补零。</div><p class="sub">操作列与表头固定；在表格内上下滚动，或使用顶部/底部横向滚动条查看全部字段。</p><div class="table-scroll-top" tabindex="0" aria-label="评分记录横向滚动条"><div></div></div><div class="table-wrap record-scroll" tabindex="0" aria-label="评分记录表格"><table><thead><tr><th>操作</th><th>日期</th><th>分组</th><th>笼号</th><th>编号</th><th>初始体重</th><th>当日体重</th><th>下降率</th><th>体重分</th><th>粪便分</th><th>便血分</th><th>DAI 平均分（0–4）</th><th>DAI 总和分（0–12）</th><th>记录人</th><th>备注</th></tr></thead><tbody id="recordsTable"></tbody></table></div></div>
     </section>
 
     <section id="cooper" class="page">
-      <div class="card"><h2>五分法Cooper DAI</h2><div class="sub">课题组确定版：保留 Cooper 三指标框架及 20% 体重阈值，粪便与便血均采用 0–4 五级评分，同步计算三项平均分（0–4）和总和分（0–12）。与原 DAI 独立存储。未评估项目不得按 0 分录入；评分不能替代动物伦理方案规定的人道终点。便血 1、2 分须依据统一的半定量隐血检测标准。</div><p class="sub" id="sRubricStatus" role="status">当前评分版本：五分法Cooper DAI</p>
+      <div class="card"><h2>五分法Cooper DAI</h2><div class="sub">课题组确定版：保留 Cooper 三指标框架及 20% 体重阈值，粪便与便血均采用 0–4 五级评分，同步计算三项平均分（0–4）和总和分（0–12）。与原 DAI 独立存储，按实验日期、笼号、小鼠编号共享已保存的当日体重。粪便与便血新录入默认 0 分，请实际观察和检测后确认，不能将未评估当作 0 分；评分不能替代动物伦理方案规定的人道终点。便血 1、2 分须依据统一的半定量隐血检测标准。切换小鼠或实验日期时，新录入的症状分与备注重置，避免串录。</div><p class="sub" id="sRubricStatus" role="status">当前评分版本：五分法Cooper DAI</p>
         <form id="sForm" class="form-grid" style="margin-top:14px">
           <div><label>实验日期 *</label><input id="sDate" type="date" required></div>
           <div><label>笼号 *</label><select id="sCage" required></select></div>
@@ -145,17 +162,17 @@
           <div><label>实验分组</label><input id="sGroup" readonly></div>
           <div><label>初始体重记录日期 *</label><input id="sBaseDate" type="date" readonly></div>
           <div><label>初始体重（g） *</label><input id="sBaseWeight" type="number" readonly></div>
-          <div><label>当日体重（g） *</label><input id="sTodayWeight" type="number" step="0.01" min="0.01" required></div>
+          <div><label>当日体重（g） *</label><input id="sTodayWeight" type="number" step="0.01" min="0.01" required aria-describedby="sWeightSource"><small id="sWeightSource" class="weight-source" role="status"></small></div>
           <div><label>记录人 *</label><input id="sRecorder" required></div>
-          <div><label>粪便性状 *</label><select id="sStool" required><option value="">请选择 / 未评估</option><option value="0">正常成形便（0分）</option><option value="1">轻微软便（1分）</option><option value="2">明显软便，仍基本成形（2分）</option><option value="3">糊状便，不成形（3分）</option><option value="4">水样腹泻（4分）</option></select></div>
-          <div><label>便血情况 *</label><select id="sBlood" required><option value="">请选择 / 未评估</option><option value="0">无血且隐血阴性（0分）</option><option value="1">隐血弱至中度阳性（1分）</option><option value="2">隐血强阳性（2分）</option><option value="3">肉眼血便（3分）</option><option value="4">肛门或肛周出血（4分）</option></select></div>
+          <div><label>粪便性状 *</label><select id="sStool" required><option value="0">正常成形便（0分）</option><option value="1">轻微软便（1分）</option><option value="2">明显软便，仍基本成形（2分）</option><option value="3">糊状便，不成形（3分）</option><option value="4">水样腹泻（4分）</option></select></div>
+          <div><label>便血情况 *</label><select id="sBlood" required><option value="0">无血且隐血阴性（0分）</option><option value="1">隐血弱至中度阳性（1分）</option><option value="2">隐血强阳性（2分）</option><option value="3">肉眼血便（3分）</option><option value="4">肛门或肛周出血（4分）</option></select></div>
           <div class="full"><label>备注</label><input id="sNote" placeholder="其他观察、隐血检测方法等"></div>
           <div class="full score-box"><div class="score-item"><div class="metric-label">体重下降率（负值为增重）</div><strong id="sLoss">—</strong></div><div class="score-item"><div class="metric-label">体重下降评分</div><strong id="sWeightScore">—</strong></div><div class="score-item"><div class="metric-label">DAI 三项平均分</div><strong id="sTotal">—</strong><div class="metric-label">范围 0–4</div></div><div class="score-item"><div class="metric-label">DAI 三项总和分</div><strong id="sSum">—</strong><div class="metric-label">范围 0–12</div></div></div>
           <div class="full btn-row"><button id="sSubmit" class="btn primary" type="submit">保存五分法Cooper DAI记录</button><button id="sCancel" class="btn secondary" type="button" onclick="clearSForm()">清空</button></div>
         </form>
       </div>
-      <div class="card rubric" style="margin-top:14px"><h3>五分法Cooper DAI 评分规则</h3><div class="table-wrap"><table><thead><tr><th>指标</th><th>0分</th><th>1分</th><th>2分</th><th>3分</th><th>4分</th></tr></thead><tbody><tr><td>体重下降率</td><td>&lt;1%</td><td>1–5%</td><td>&gt;5–10%</td><td>&gt;10–20%</td><td>&gt;20%</td></tr><tr><td>粪便性状</td><td>正常成形，质地正常</td><td>轻微软便，保持颗粒形态</td><td>明显软便，仍基本成形，易变形</td><td>糊状或泥状，不成形</td><td>水样腹泻</td></tr><tr><td>便血情况</td><td>无肉眼出血且隐血阴性</td><td>隐血弱至中度阳性，无肉眼出血</td><td>隐血强阳性，无肉眼出血</td><td>肉眼可见粪便内或表面血液</td><td>肛门或肛周可见出血</td></tr></tbody></table></div><p class="sub">Cooper HS et al. Lab Invest. 1993;69(2):238–249. <a href="https://pubmed.ncbi.nlm.nih.gov/8350599/" target="_blank" rel="noopener">基础文献</a>；<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10661206/" target="_blank" rel="noopener">五级粪便与便血评分参考（Sci Transl Med, 2023）</a>。本课题组保留既有体重阈值，同时计算平均分和总和分。若多种便血表现同时存在，按最高符合等级记录；隐血未检测且无肉眼出血时记未评估，不计0分。</p></div>
-      <div class="card" style="margin-top:14px"><h3>五分法Cooper DAI 评分记录（含历史版本）</h3><p class="sub">旧版记录保留原评分含义，编辑时仍使用原规则；趋势分析按评分版本分别显示。旧记录依据原始三项评分补算总和分，缺失分项不补零。</p><div class="table-wrap"><table><thead><tr><th>日期</th><th>分组</th><th>笼号</th><th>编号</th><th>初始体重(g)</th><th>当日体重(g)</th><th>下降率</th><th>体重分</th><th>粪便分</th><th>便血分</th><th>DAI 平均分（0–4）</th><th>DAI 总和分（0–12）</th><th>评分版本</th><th>记录人</th><th>备注</th><th>操作</th></tr></thead><tbody id="sTable"></tbody></table></div></div>
+      <div class="card rubric" style="margin-top:14px"><h3>五分法Cooper DAI 评分规则</h3><div class="table-wrap"><table><thead><tr><th>指标</th><th>0分</th><th>1分</th><th>2分</th><th>3分</th><th>4分</th></tr></thead><tbody><tr><td>体重下降率</td><td>&lt;1%</td><td>1–5%</td><td>&gt;5–10%</td><td>&gt;10–20%</td><td>&gt;20%</td></tr><tr><td>粪便性状</td><td>正常成形，质地正常</td><td>轻微软便，保持颗粒形态</td><td>明显软便，仍基本成形，易变形</td><td>糊状或泥状，不成形</td><td>水样腹泻</td></tr><tr><td>便血情况</td><td>无肉眼出血且隐血阴性</td><td>隐血弱至中度阳性，无肉眼出血</td><td>隐血强阳性，无肉眼出血</td><td>肉眼可见粪便内或表面血液</td><td>肛门或肛周可见出血</td></tr></tbody></table></div><p class="sub">Cooper HS et al. Lab Invest. 1993;69(2):238–249. <a href="https://pubmed.ncbi.nlm.nih.gov/8350599/" target="_blank" rel="noopener">基础文献</a>；<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10661206/" target="_blank" rel="noopener">五级粪便与便血评分参考（Sci Transl Med, 2023）</a>。本课题组保留既有体重阈值，同时计算平均分和总和分。若多种便血表现同时存在，按最高符合等级记录；隐血未检测且无肉眼出血时，不应保存为已完成的 DAI 评分；请完成检测后再保存。</p></div>
+      <div class="card dai-records-card" style="margin-top:14px"><h3>五分法Cooper DAI 评分记录（含历史版本）</h3><p class="sub">旧版记录保留原评分含义，编辑时仍使用原规则；趋势分析按评分版本分别显示。旧记录依据原始三项评分补算总和分，缺失分项不补零。</p><p class="sub">操作列与表头固定；在表格内上下滚动，或使用顶部/底部横向滚动条查看全部字段。</p><div class="table-scroll-top" tabindex="0" aria-label="评分记录横向滚动条"><div></div></div><div class="table-wrap record-scroll" tabindex="0" aria-label="评分记录表格"><table><thead><tr><th>操作</th><th>日期</th><th>分组</th><th>笼号</th><th>编号</th><th>初始体重(g)</th><th>当日体重(g)</th><th>下降率</th><th>体重分</th><th>粪便分</th><th>便血分</th><th>DAI 平均分（0–4）</th><th>DAI 总和分（0–12）</th><th>评分版本</th><th>记录人</th><th>备注</th></tr></thead><tbody id="sTable"></tbody></table></div></div>
     </section>
 
     <section id="animalRoomEnv" class="page">
@@ -267,7 +284,7 @@
       </div></div>
       <div class="card" style="margin-top:14px"><div class="notice danger-note"><strong>重要：</strong>浏览器本地数据不是服务器数据库。删除浏览器缓存、换设备、换浏览器或使用无痕模式都可能导致数据不可见。正式用于课题组前，建议升级为“登录 + 云数据库 + 自动备份”的共享版本。</div></div>
     </section>
-    <div class="footer-note">UC Mouse Workstation · V2.4 · 五分法Cooper DAI</div>
+    <div class="footer-note">UC Mouse Workstation · V2.5 · 五分法Cooper DAI</div>
   </main>
 </div>
 <script>
@@ -293,15 +310,39 @@
   let facilityIncidents=JSON.parse(localStorage.getItem(KEY_FAC_INC)||'[]');
   let chart;
   let editingMouse=null, editingDaiUid=null, editingCareUid=null, editingIncidentUid=null, editingMedicationUid=null, editingAnimalRoomEnvUid=null, editingLabEnvUid=null, editingFacilityIncidentUid=null;
-  const today=()=>new Date().toISOString().slice(0,10);
+  const today=()=>sLocalToday();
   const save=()=>{localStorage.setItem(KEY_COOPER,JSON.stringify(cooperRecords));localStorage.setItem(KEY_MICE,JSON.stringify(mice));localStorage.setItem(KEY_REC,JSON.stringify(records));localStorage.setItem(KEY_CARE,JSON.stringify(careRecords));localStorage.setItem(KEY_INC,JSON.stringify(incidents));localStorage.setItem(KEY_MED,JSON.stringify(medicationRecords));localStorage.setItem(KEY_AR_ENV,JSON.stringify(animalRoomEnvRecords));localStorage.setItem(KEY_LAB_ENV,JSON.stringify(labEnvRecords));localStorage.setItem(KEY_FAC_INC,JSON.stringify(facilityIncidents));refreshAll();};
   const esc=s=>String(s??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
+  // Shared weight lookup uses the full observation key, never yesterday's weight or another cage's mouse.
+  const weightDraft={d:{key:null,manual:false},s:{key:null,manual:false}};
+  function observationKey(prefix){return ['Date','Cage','Mouse'].map(k=>document.getElementById(prefix+k).value);}
+  function matchingWeights(rows,date,cage,mouseId){
+    if(!date||!cage||!mouseId)return [];
+    return [...new Set(rows.filter(r=>r.date===date&&r.cage===cage&&r.mouseId===mouseId&&Number.isFinite(Number(r.todayWeight))&&Number(r.todayWeight)>0).map(r=>Number(r.todayWeight)))];
+  }
+  function weightHint(prefix,message,warning=false){const el=document.getElementById(prefix+'WeightSource');el.textContent=message;el.classList.toggle('warning',warning);}
+  function syncSharedWeight(prefix,changed=false){
+    const editing=prefix==='d'?editingDaiUid:editingS;
+    const field=document.getElementById(prefix+'TodayWeight'),parts=observationKey(prefix),state=weightDraft[prefix],key=JSON.stringify(parts);
+    const other=prefix==='d'?cooperRecords:records,otherName=prefix==='d'?'Cooper DAI':'原始 DAI';
+    const vals=matchingWeights(other,...parts);
+    if(editing&&!changed){weightHint(prefix,vals.some(v=>v!==Number(field.value))?'编辑历史记录：另一评分表体重不同，请核对。':'编辑历史记录：保留原记录体重。',vals.some(v=>v!==Number(field.value)));return;}
+    if(changed||key!==state.key){state.key=key;state.manual=false;field.value='';}
+    if(!parts.every(Boolean)){field.value='';state.manual=false;weightHint(prefix,'请选择实验日期、笼号及小鼠编号。');return;}
+    if(vals.length>1){if(!state.manual)field.value='';weightHint(prefix,otherName+'存在多个不同体重（'+vals.join(' / ')+' g），请核对并手动录入。',true);return;}
+    if(state.manual){weightHint(prefix,vals.length&&Number(field.value)!==vals[0]?'手动录入：与'+otherName+'已保存体重 '+vals[0]+' g 不一致，请核对。':'手动录入体重。',!!vals.length&&Number(field.value)!==vals[0]);return;}
+    field.value=vals.length?String(vals[0]):'';
+    weightHint(prefix,vals.length?'已从'+otherName+'读取当日体重（可核对修改）。':'另一评分表尚无当日体重，请手动录入。');
+  }
+  function resetWeightDraft(prefix){weightDraft[prefix]={key:null,manual:false};}
+  function confirmWeightConsistency(prefix){const [date,cage,mouse]=observationKey(prefix),v=Number(document.getElementById(prefix+'TodayWeight').value),vals=matchingWeights(prefix==='d'?cooperRecords:records,date,cage,mouse);return !vals.some(w=>w!==v)||confirm('另一评分表已有同一小鼠、同日的体重：'+vals.join(' / ')+' g。当前录入 '+v+' g。确认保存不同体重？另一表的历史记录不会自动更改。');}
   function weightScoreFromPct(p){ if(!isFinite(p)||p<1)return 0; if(p<5)return 1; if(p<10)return 2; if(p<15)return 3; return 4; }
   function calcDaiPreview(){
     const b=parseFloat(dBaseWeight.value), t=parseFloat(dTodayWeight.value), stool=+dStool.value, blood=+dBlood.value;
     if(b>0 && t>0){const pct=((b-t)/b)*100; const ws=weightScoreFromPct(pct); lossPct.textContent=pct.toFixed(2)+'%'; weightScore.textContent=ws; symptomScore.textContent=stool+' + '+blood; daiScore.textContent=((ws+stool+blood)/3).toFixed(2);daiSumScore.textContent=ws+stool+blood;} else {lossPct.textContent='—';weightScore.textContent='—';symptomScore.textContent=stool+' + '+blood;daiScore.textContent='—';daiSumScore.textContent='—';}
   }
   function refreshMouseSelectors(){
+    if(editingDaiUid)return;
     const cage=dCage.value; const cages=[...new Set(mice.map(m=>m.cage))].sort(); dCage.innerHTML='<option value="">请选择</option>'+cages.map(c=>`<option ${c===cage?'selected':''}>${esc(c)}</option>`).join('');
     updateMouseOptions();
   }
@@ -319,7 +360,7 @@
     const list=mice.filter(m=>!cage||m.cage===cage);
     iMouse.innerHTML='<option value="">未指定/整笼事件</option>'+list.map(m=>`<option value="${esc(m.id)}" ${m.id===selected?'selected':''}>${esc(m.id)}</option>`).join('');
   }
-  function fillMouseData(){const m=mice.find(x=>x.cage===dCage.value&&x.id===dMouse.value);if(m){dGroup.value=m.group||'';dBaseDate.value=m.baseDate||'';dBaseWeight.value=m.baseWeight||'';}else{dGroup.value='';}calcDaiPreview();}
+  function fillMouseData(){const m=mice.find(x=>x.cage===dCage.value&&x.id===dMouse.value);dGroup.value=m?.group??'';dBaseDate.value=m?.baseDate??'';dBaseWeight.value=m?.baseWeight??'';syncSharedWeight('d');calcDaiPreview();}
   mouseForm.addEventListener('submit',e=>{e.preventDefault();
     const obj={cage:mCage.value.trim(),id:mId.value.trim(),group:mGroup.value.trim(),sex:mSex.value,baseDate:mBaseDate.value,baseWeight:mBaseWeight.value?+mBaseWeight.value:null,note:mNote.value.trim()};
     const duplicate=mice.some(m=>m.cage===obj.cage&&m.id===obj.id&&(!editingMouse||!(m.cage===editingMouse.cage&&m.id===editingMouse.id)));
@@ -342,12 +383,12 @@
     editingMouse={cage:m.cage,id:m.id}; mCage.value=m.cage;mId.value=m.id;mGroup.value=m.group||'';mSex.value=m.sex||'未记录';mBaseDate.value=m.baseDate||'';mBaseWeight.value=m.baseWeight??'';mNote.value=m.note||'';
     mouseSubmitBtn.textContent='更新小鼠档案';mouseCancelBtn.textContent='取消编辑';showPage('mice');mouseForm.scrollIntoView({behavior:'smooth',block:'start'});
   }
-  daiForm.addEventListener('submit',e=>{e.preventDefault();const b=+dBaseWeight.value,t=+dTodayWeight.value;if(!(b>0&&t>0)){alert('请输入有效体重。');return;}const pct=((b-t)/b)*100, ws=weightScoreFromPct(pct), stool=+dStool.value,blood=+dBlood.value;
+  daiForm.addEventListener('submit',e=>{e.preventDefault();const b=+dBaseWeight.value,t=+dTodayWeight.value;if(!(b>0&&t>0)){alert('请输入有效体重。');return;}if(!confirmWeightConsistency('d'))return;const pct=((b-t)/b)*100, ws=weightScoreFromPct(pct), stool=+dStool.value,blood=+dBlood.value;
     const rec={uid:editingDaiUid||Date.now()+'_'+Math.random().toString(16).slice(2),date:dDate.value,cage:dCage.value,mouseId:dMouse.value,group:dGroup.value,baseDate:dBaseDate.value,baseWeight:b,todayWeight:t,lossPct:+pct.toFixed(4),weightScore:ws,stoolScore:stool,bloodScore:blood,dai:+((ws+stool+blood)/3).toFixed(4),daiSum:ws+stool+blood,recorder:dRecorder.value.trim(),note:dNote.value.trim()};
     if(editingDaiUid){const idx=records.findIndex(r=>r.uid===editingDaiUid);if(idx<0){alert('未找到原DAI记录。');return;}records[idx]=rec;editingDaiUid=null;save();alert('DAI记录已更新。');clearDaiForm(true);}else{records.push(rec);save();alert('DAI记录已保存。');clearDaiForm(true);}
   });
-  function clearDaiForm(keepDate=false){const date=dDate.value;const recorder=dRecorder.value;editingDaiUid=null;daiForm.reset();dDate.value=keepDate?(date||today()):today();dRecorder.value=recorder;daiSubmitBtn.textContent='保存DAI记录';daiCancelBtn.textContent='清空';refreshMouseSelectors();calcDaiPreview();}
-  function editRecord(uid){const r=records.find(x=>x.uid===uid);if(!r)return;editingDaiUid=uid;dDate.value=r.date;dCage.value=r.cage;updateMouseOptions();dMouse.value=r.mouseId;fillMouseData();dGroup.value=r.group||'';dBaseDate.value=r.baseDate||'';dBaseWeight.value=r.baseWeight;dTodayWeight.value=r.todayWeight;dStool.value=String(r.stoolScore);dBlood.value=String(r.bloodScore);dRecorder.value=r.recorder||'';dNote.value=r.note||'';daiSubmitBtn.textContent='更新DAI记录';daiCancelBtn.textContent='取消编辑';calcDaiPreview();showPage('dai');daiForm.scrollIntoView({behavior:'smooth',block:'start'});}
+  function clearDaiForm(keepDate=false){const date=dDate.value;const recorder=dRecorder.value;editingDaiUid=null;resetWeightDraft('d');daiForm.reset();dDate.value=keepDate?(date||today()):today();dRecorder.value=recorder;daiSubmitBtn.textContent='保存DAI记录';daiCancelBtn.textContent='清空';refreshMouseSelectors();calcDaiPreview();}
+  function editRecord(uid){const r=records.find(x=>x.uid===uid);if(!r)return;editingDaiUid=uid;dDate.value=r.date;dCage.value=r.cage;updateMouseOptions();dMouse.value=r.mouseId;fillMouseData();dGroup.value=r.group||'';dBaseDate.value=r.baseDate||'';dBaseWeight.value=r.baseWeight;dTodayWeight.value=r.todayWeight;dStool.value=String(r.stoolScore);dBlood.value=String(r.bloodScore);dRecorder.value=r.recorder||'';dNote.value=r.note||'';daiSubmitBtn.textContent='更新DAI记录';daiCancelBtn.textContent='取消编辑';syncSharedWeight('d');calcDaiPreview();showPage('dai');daiForm.scrollIntoView({behavior:'smooth',block:'start'});}
   careForm.addEventListener('submit',e=>{e.preventDefault();if(!cFeed.checked&&!cWater.checked&&!cBedding.checked){alert('请至少勾选一项已完成的饲养操作。');return;}if(cFeed.checked&&!(+cFeedAmount.value>0)){alert('已勾选喂食，请填写喂食量。');return;}if(cWater.checked&&!(+cWaterAmount.value>0)){alert('已勾选换水，请填写换水量。');return;}
     const rec={uid:editingCareUid||Date.now()+'_'+Math.random().toString(16).slice(2),date:cDate.value,cage:cCage.value,feed:cFeed.checked,feedAmount:cFeed.checked?+cFeedAmount.value:null,water:cWater.checked,waterAmount:cWater.checked?+cWaterAmount.value:null,bedding:cBedding.checked,recorder:cRecorder.value.trim()};
     if(editingCareUid){const idx=careRecords.findIndex(r=>r.uid===editingCareUid);if(idx<0)return;careRecords[idx]=rec;editingCareUid=null;save();alert('饲养操作记录已更新。');clearCareForm(true);}else{careRecords.push(rec);save();alert('饲养操作记录已保存。');clearCareForm(true);}
@@ -380,13 +421,16 @@
   function deleteCare(uid){if(confirm('确认删除这条饲养操作记录？')){careRecords=careRecords.filter(r=>r.uid!==uid);save();}}
   function deleteIncident(uid){if(confirm('确认删除这条动物特情记录？')){incidents=incidents.filter(r=>r.uid!==uid);save();}}
   function deleteMedication(uid){if(confirm('确认删除这条给药记录？')){medicationRecords=medicationRecords.filter(r=>r.uid!==uid);save();}}
-  [dBaseWeight,dTodayWeight,dStool,dBlood].forEach(el=>el.addEventListener('input',calcDaiPreview));dCage.addEventListener('change',updateMouseOptions);dMouse.addEventListener('change',fillMouseData);
+  [dBaseWeight,dTodayWeight,dStool,dBlood].forEach(el=>el.addEventListener('input',calcDaiPreview));
+  function changeObservation(prefix){syncSharedWeight(prefix,true);if(prefix==='d'){if(!editingDaiUid){dStool.value='0';dBlood.value='0';dNote.value='';}calcDaiPreview();}else{if(!editingS){se('sStool').value='0';se('sBlood').value='0';se('sNote').value='';}previewS();}}
+  dCage.addEventListener('change',()=>{dMouse.value='';updateMouseOptions();changeObservation('d');});dMouse.addEventListener('change',()=>{fillMouseData();changeObservation('d');});dDate.addEventListener('change',()=>changeObservation('d'));
+  dTodayWeight.addEventListener('input',()=>{weightDraft.d.manual=true;syncSharedWeight('d');calcDaiPreview();});
   function deleteMouse(cage,id){if([...records,...cooperRecords].some(r=>r.cage===cage&&r.mouseId===id)){alert('该小鼠已有DAI记录，不能直接删除档案。请先处理相关评分记录。');return;}if(confirm(`确认删除 ${cage} / ${id}？`)){mice=mice.filter(m=>!(m.cage===cage&&m.id===id));save();}}
-  function deleteRecord(uid){if(confirm('确认删除这条DAI记录？')){records=records.filter(r=>r.uid!==uid);save();}}
+  function deleteRecord(uid){if(confirm('确认删除这条DAI记录？')){records=records.filter(r=>r.uid!==uid);if(editingDaiUid===uid)clearDaiForm();save();}}
   function refreshTables(){
     miceTable.innerHTML=mice.length?mice.map(m=>`<tr><td>${esc(m.cage)}</td><td>${esc(m.id)}</td><td><span class="pill">${esc(m.group)}</span></td><td>${esc(m.sex)}</td><td>${esc(m.baseDate)}</td><td>${m.baseWeight??''}</td><td>${esc(m.note)}</td><td><button class="btn secondary" onclick='editMouse(${JSON.stringify(m.cage)},${JSON.stringify(m.id)})'>编辑</button> <button class="btn danger" onclick='deleteMouse(${JSON.stringify(m.cage)},${JSON.stringify(m.id)})'>删除</button></td></tr>`).join(''):'<tr><td colspan="8">暂无数据</td></tr>';
     const sorted=[...records].sort((a,b)=>b.date.localeCompare(a.date));
-    recordsTable.innerHTML=sorted.length?sorted.map(r=>`<tr><td>${r.date}</td><td>${esc(r.group)}</td><td>${esc(r.cage)}</td><td>${esc(r.mouseId)}</td><td>${r.baseWeight.toFixed(2)}</td><td>${r.todayWeight.toFixed(2)}</td><td>${r.lossPct.toFixed(2)}%</td><td>${r.weightScore}</td><td>${r.stoolScore}</td><td>${r.bloodScore}</td><td><strong>${fmtMean(r.dai)}</strong></td><td><strong>${r.daiSum??'—'}</strong></td><td>${esc(r.recorder)}</td><td>${esc(r.note)}</td><td><button class="btn secondary" onclick="editRecord('${r.uid}')">编辑</button> <button class="btn danger" onclick="deleteRecord('${r.uid}')">删除</button></td></tr>`).join(''):'<tr><td colspan="15">暂无数据</td></tr>';
+    recordsTable.innerHTML=sorted.length?sorted.map(r=>`<tr><td><button class="btn secondary" onclick="editRecord('${r.uid}')">编辑</button> <button class="btn danger" onclick="deleteRecord('${r.uid}')">删除</button></td><td>${r.date}</td><td>${esc(r.group)}</td><td>${esc(r.cage)}</td><td>${esc(r.mouseId)}</td><td>${r.baseWeight.toFixed(2)}</td><td>${r.todayWeight.toFixed(2)}</td><td>${r.lossPct.toFixed(2)}%</td><td>${r.weightScore}</td><td>${r.stoolScore}</td><td>${r.bloodScore}</td><td><strong>${fmtMean(r.dai)}</strong></td><td><strong>${r.daiSum??'—'}</strong></td><td>${esc(r.recorder)}</td><td class="record-note">${esc(r.note)}</td></tr>`).join(''):'<tr><td colspan="15">暂无数据</td></tr>';
     recentTable.innerHTML=sorted.slice(0,8).map(r=>`<tr><td>${r.date}</td><td>${esc(r.cage)}</td><td>${esc(r.mouseId)}</td><td><strong>${fmtMean(r.dai)}</strong></td><td><strong>${r.daiSum??'—'}</strong></td><td>${esc(r.recorder)}</td></tr>`).join('')||'<tr><td colspan="6">暂无记录</td></tr>';
     const careSorted=[...careRecords].sort((a,b)=>b.date.localeCompare(a.date));
     careTable.innerHTML=careSorted.length?careSorted.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.cage)}</td><td>${r.feed?'✓':'—'}</td><td>${r.feed?(r.feedAmount??'—'):'—'}</td><td>${r.water?'✓':'—'}</td><td>${r.water?(r.waterAmount??'—'):'—'}</td><td>${r.bedding?'✓':'—'}</td><td>${esc(r.recorder)}</td><td><button class="btn secondary" onclick="editCare('${r.uid}')">编辑</button> <button class="btn danger" onclick="deleteCare('${r.uid}')">删除</button></td></tr>`).join(''):'<tr><td colspan="9">暂无数据</td></tr>';
@@ -430,11 +474,16 @@
     const fiRows=facilityIncidents.map(r=>({'日期':r.date,'事项记录':r.detail,'记录人':r.recorder}));
     XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(mouseRows),'动物档案');XLSX.utils.book_append_sheet(wb,(recRows.length?XLSX.utils.json_to_sheet(recRows):XLSX.utils.aoa_to_sheet([['实验日期','笼号','小鼠编号','实验分组','初始体重记录日期','初始体重(g)','当日体重(g)','体重下降率(%)','体重下降评分','粪便评分','便血评分','DAI平均分(0–4)','DAI总和分(0–12)','记录人','备注']])),'DAI记录');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(arRows),'动物房环境');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(leRows),'实验室环境');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(careRows),'饲养操作记录');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(medRows),'给药记录');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(incRows),'动物特情记录');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(fiRows),'场所特情记录');XLSX.utils.book_append_sheet(wb,sRows.length?XLSX.utils.json_to_sheet(sRows):XLSX.utils.aoa_to_sheet([["实验日期","笼号","小鼠编号","分组","初始体重记录日期","初始体重(g)","当日体重(g)","体重下降率(%)","体重下降评分","粪便评分","便血评分","DAI平均分(0–4)","DAI总和分(0–12)","评分版本","记录人","备注"]]),"五分法Cooper DAI");XLSX.writeFile(wb,`UC小鼠实验数据_${today()}.xlsx`);
   }
-  function exportJSON(){const blob=new Blob([JSON.stringify({version:'2.4-Dual-Score',cooperRecords,exportedAt:new Date().toISOString(),mice,records,careRecords,incidents,medicationRecords,animalRoomEnvRecords,labEnvRecords,facilityIncidents},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`UC工作站备份_${today()}.json`;a.click();URL.revokeObjectURL(a.href);}
-  jsonFile.addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const reader=new FileReader();reader.onload=()=>{try{const x=JSON.parse(reader.result);if(!Array.isArray(x.mice)||!Array.isArray(x.records))throw 0;if(confirm('导入会覆盖当前本地数据，是否继续？'+(Array.isArray(x.sRecords)&&x.sRecords.length?'\n旧版临床测试记录不会导入 Cooper DAI，请保留原备份。':''))){mice=x.mice;records=normalizeDai(x.records);cooperRecords=normalizeCooper(x.cooperRecords);clearSForm();careRecords=Array.isArray(x.careRecords)?x.careRecords:[];incidents=Array.isArray(x.incidents)?x.incidents:[];medicationRecords=Array.isArray(x.medicationRecords)?x.medicationRecords:[];animalRoomEnvRecords=Array.isArray(x.animalRoomEnvRecords)?x.animalRoomEnvRecords:[];labEnvRecords=Array.isArray(x.labEnvRecords)?x.labEnvRecords:[];facilityIncidents=Array.isArray(x.facilityIncidents)?x.facilityIncidents:[];save();alert('导入完成。');}}catch{alert('备份文件格式不正确。');}e.target.value='';};reader.readAsText(f);});
-  function clearAllData(){if(confirm('这会永久清空当前浏览器中的全部动物档案、DAI、Cooper DAI、环境、饲养、给药和特情记录。确定继续？')){mice=[];records=[];cooperRecords=[];clearSForm();careRecords=[];incidents=[];medicationRecords=[];animalRoomEnvRecords=[];labEnvRecords=[];facilityIncidents=[];save();}}
-  function refreshAll(){refreshSSelectors();renderSTable();refreshMetrics();refreshTables();refreshMouseSelectors();refreshCareIncidentSelectors();renderChart();}
-  function showPage(pageId){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===pageId));document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===pageId));if(pageId==='analysis')renderChart();}
+  function exportJSON(){const blob=new Blob([JSON.stringify({version:'2.5-Shared-Weight',cooperRecords,exportedAt:new Date().toISOString(),mice,records,careRecords,incidents,medicationRecords,animalRoomEnvRecords,labEnvRecords,facilityIncidents},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`UC工作站备份_${today()}.json`;a.click();URL.revokeObjectURL(a.href);}
+  jsonFile.addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const reader=new FileReader();reader.onload=()=>{try{const x=JSON.parse(reader.result);if(!Array.isArray(x.mice)||!Array.isArray(x.records))throw 0;if(confirm('导入会覆盖当前本地数据，是否继续？'+(Array.isArray(x.sRecords)&&x.sRecords.length?'\n旧版临床测试记录不会导入 Cooper DAI，请保留原备份。':''))){mice=x.mice;records=normalizeDai(x.records);cooperRecords=normalizeCooper(x.cooperRecords);clearDaiForm();clearSForm();careRecords=Array.isArray(x.careRecords)?x.careRecords:[];incidents=Array.isArray(x.incidents)?x.incidents:[];medicationRecords=Array.isArray(x.medicationRecords)?x.medicationRecords:[];animalRoomEnvRecords=Array.isArray(x.animalRoomEnvRecords)?x.animalRoomEnvRecords:[];labEnvRecords=Array.isArray(x.labEnvRecords)?x.labEnvRecords:[];facilityIncidents=Array.isArray(x.facilityIncidents)?x.facilityIncidents:[];save();alert('导入完成。');}}catch{alert('备份文件格式不正确。');}e.target.value='';};reader.readAsText(f);});
+  function clearAllData(){if(confirm('这会永久清空当前浏览器中的全部动物档案、DAI、Cooper DAI、环境、饲养、给药和特情记录。确定继续？')){mice=[];records=[];cooperRecords=[];clearDaiForm();clearSForm();careRecords=[];incidents=[];medicationRecords=[];animalRoomEnvRecords=[];labEnvRecords=[];facilityIncidents=[];save();}}
+  function setupRecordScrollbars(){
+    document.querySelectorAll('.dai-records-card').forEach(card=>{const top=card.querySelector('.table-scroll-top'),wrap=card.querySelector('.record-scroll');top.addEventListener('scroll',()=>{if(wrap.scrollLeft!==top.scrollLeft)wrap.scrollLeft=top.scrollLeft;});wrap.addEventListener('scroll',()=>{if(top.scrollLeft!==wrap.scrollLeft)top.scrollLeft=wrap.scrollLeft;});if(typeof ResizeObserver!=='undefined'){const observer=new ResizeObserver(updateRecordScrollbars);observer.observe(wrap);observer.observe(wrap.querySelector('table'));}});
+    window.addEventListener('resize',updateRecordScrollbars);
+  }
+  function updateRecordScrollbars(){document.querySelectorAll('.dai-records-card').forEach(card=>{const top=card.querySelector('.table-scroll-top'),wrap=card.querySelector('.record-scroll');if(!wrap.clientWidth)return;top.hidden=wrap.scrollWidth<=wrap.clientWidth;top.firstElementChild.style.width=(wrap.scrollWidth+Math.max(0,top.clientWidth-wrap.clientWidth))+'px';top.scrollLeft=wrap.scrollLeft;});}
+  function refreshAll(){refreshSSelectors();renderSTable();refreshMetrics();refreshTables();refreshMouseSelectors();refreshCareIncidentSelectors();renderChart();updateRecordScrollbars();}
+  function showPage(pageId){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===pageId));document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===pageId));if(pageId==='analysis')renderChart();if(pageId==='dai'){syncSharedWeight('d');calcDaiPreview();}if(pageId==='cooper'){syncSharedWeight('s');previewS();}updateRecordScrollbars();}
   document.querySelectorAll('nav button').forEach(btn=>btn.addEventListener('click',()=>showPage(btn.dataset.page)));
 
   const se=id=>document.getElementById(id);
@@ -447,18 +496,18 @@
   function sOptions(el,values,selected){el.innerHTML='<option value="">请选择</option>'+values.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');el.value=values.includes(selected)?selected:'';}
   function refreshSSelectors(){if(editingS)return;let c=se('sCage');sOptions(c,[...new Set(mice.map(m=>m.cage))].sort(),c.value);updateSMice();}
   function updateSMice(){let el=se('sMouse'),c=se('sCage').value;sOptions(el,mice.filter(m=>c&&m.cage===c).map(m=>m.id),el.value);fillSData();}
-  function fillSData(){const m=mice.find(m=>m.cage===se('sCage').value&&m.id===se('sMouse').value);se('sGroup').value=m?.group??'';se('sBaseDate').value=m?.baseDate??'';se('sBaseWeight').value=m?.baseWeight??'';previewS();}
+  function fillSData(){const m=mice.find(m=>m.cage===se('sCage').value&&m.id===se('sMouse').value);se('sGroup').value=m?.group??'';se('sBaseDate').value=m?.baseDate??'';se('sBaseWeight').value=m?.baseWeight??'';syncSharedWeight('s');previewS();}
   function cooperWeightScore(p){if(!Number.isFinite(p))return null;if(p<1)return 0;if(p<=5)return 1;if(p<=10)return 2;if(p<=20)return 3;return 4;}
   function calcS(){const b=+se('sBaseWeight').value,t=+se('sTodayWeight').value;const vals=sKeys.map(k=>se(k).value);const loss=b>0&&t>0?+(((b-t)/b)*100).toFixed(8):null;const weight=loss===null?null:cooperWeightScore(loss);const sum=weight!==null&&vals.every(v=>allowedScores(currentRubric()).includes(v))?scoreSum(weight,...vals):null;return {loss,weight,sum,total:sum===null?null:sum/3};}
   function previewS(){const c=calcS();se('sLoss').textContent=c.loss===null?'—':c.loss.toFixed(2)+'%';se('sWeightScore').textContent=c.weight===null?'—':c.weight;se('sTotal').textContent=c.total===null?'—':c.total.toFixed(2);se('sSum').textContent=c.sum??'—';}
-  function clearSForm(keep=false){const d=se('sDate').value,rec=se('sRecorder').value,cage=se('sCage').value;editingS=null;setSRubric();se('sCage').disabled=false;se('sMouse').disabled=false;se('sForm').reset();se('sDate').value=keep?d:sLocalToday();se('sRecorder').value=keep?rec:'';if(keep)se('sCage').value=cage;refreshSSelectors();se('sMouse').value='';fillSData();se('sSubmit').textContent='保存五分法Cooper DAI记录';se('sCancel').textContent='清空';}
-  se('sCage').addEventListener('change',()=>{se('sMouse').value='';updateSMice();});se('sMouse').addEventListener('change',fillSData);[...sKeys,'sTodayWeight'].forEach(k=>se(k).addEventListener('input',previewS));
-  se('sForm').addEventListener('submit',e=>{e.preventDefault();const c=calcS(),cage=se('sCage').value,mouseId=se('sMouse').value,date=se('sDate').value;if(c.total===null||!date||!se('sBaseDate').value||date<se('sBaseDate').value||!mice.some(m=>m.cage===cage&&m.id===mouseId)||!se('sRecorder').value.trim())return alert('请完成必填项，检查动物档案初始体重及日期（实验日期不能早于初始日期）。');if(cooperRecords.some(r=>r.date===date&&r.cage===cage&&r.mouseId===mouseId&&r.uid!==editingS))return alert('该小鼠当日已有Cooper DAI模块记录，请编辑原记录。');const r={uid:editingS||Date.now()+'_'+Math.random().toString(16).slice(2),date,cage,mouseId,group:se('sGroup').value,baseDate:se('sBaseDate').value,baseWeight:se('sBaseWeight').value?+se('sBaseWeight').value:null,todayWeight:se('sTodayWeight').value?+se('sTodayWeight').value:null,lossPct:c.loss,stool:+se('sStool').value,blood:+se('sBlood').value,weightScore:c.weight,cooper:c.total,cooperSum:c.sum,rubric:currentRubric(),recorder:se('sRecorder').value.trim(),note:se('sNote').value.trim()};if(editingS){const idx=cooperRecords.findIndex(x=>x.uid===editingS);if(idx<0)return alert('原记录不存在。');cooperRecords[idx]=r;}else cooperRecords.push(r);clearSForm(true);save();alert('五分法Cooper DAI模块记录已保存。');});
-  function renderSTable(){const tbody=se('sTable');tbody.innerHTML='';const sorted=[...cooperRecords].sort((a,b)=>b.date.localeCompare(a.date));if(!sorted.length){tbody.innerHTML='<tr><td colspan="16">暂无评分记录</td></tr>';return;}for(const r of sorted){let tr=document.createElement('tr');for(const v of [r.date,r.group,r.cage,r.mouseId,r.baseWeight,r.todayWeight,r.lossPct==null?'—':r.lossPct.toFixed(2)+'%',r.weightScore,r.stool,r.blood,fmtMean(r.cooper),r.cooperSum,rubricLabel(r.rubric),r.recorder,r.note]){let td=document.createElement('td');td.textContent=v??'—';tr.append(td);}let td=document.createElement('td');for(const [txt,cls,fn] of [['编辑','secondary',()=>editS(r.uid)],['删除','danger',()=>{if(confirm('删除这条评分记录？')){cooperRecords=cooperRecords.filter(x=>x.uid!==r.uid);if(editingS===r.uid)clearSForm();save();}}]]){const btn=document.createElement('button');btn.className='btn '+cls;btn.textContent=txt;btn.onclick=fn;td.append(btn,' ');}tr.append(td);tbody.append(tr);}}
-  function editS(uid){const r=cooperRecords.find(x=>x.uid===uid);if(!r)return;if(![COOPER_LEGACY,COOPER_MODIFIED].includes(r.rubric))return alert('无法编辑未知评分版本，请保留原始记录。');editingS=uid;setSRubric();se('sDate').value=r.date;se('sCage').value=r.cage;updateSMice();se('sMouse').value=r.mouseId;fillSData();se('sGroup').value=r.group??'';se('sBaseDate').value=r.baseDate??'';se('sBaseWeight').value=r.baseWeight??'';se('sTodayWeight').value=r.todayWeight??'';se('sRecorder').value=r.recorder;se('sNote').value=r.note;for(const [k,v] of sKeys.map((k,i)=>[k,[r.stool,r.blood][i]]))se(k).value=String(v);se('sCage').disabled=true;se('sMouse').disabled=true;se('sSubmit').textContent='更新五分法Cooper DAI记录';se('sCancel').textContent='取消编辑';previewS();showPage('cooper');se('sForm').scrollIntoView({behavior:'smooth',block:'start'});}
+  function clearSForm(keep=false){const d=se('sDate').value,rec=se('sRecorder').value,cage=se('sCage').value;editingS=null;resetWeightDraft('s');setSRubric();se('sCage').disabled=false;se('sMouse').disabled=false;se('sForm').reset();se('sStool').value='0';se('sBlood').value='0';se('sDate').value=keep?d:sLocalToday();se('sRecorder').value=keep?rec:'';if(keep)se('sCage').value=cage;refreshSSelectors();se('sMouse').value='';fillSData();se('sSubmit').textContent='保存五分法Cooper DAI记录';se('sCancel').textContent='清空';}
+  se('sCage').addEventListener('change',()=>{se('sMouse').value='';updateSMice();changeObservation('s');});se('sMouse').addEventListener('change',()=>{fillSData();changeObservation('s');});se('sDate').addEventListener('change',()=>changeObservation('s'));[...sKeys,'sTodayWeight'].forEach(k=>se(k).addEventListener('input',previewS));se('sTodayWeight').addEventListener('input',()=>{weightDraft.s.manual=true;syncSharedWeight('s');previewS();});
+  se('sForm').addEventListener('submit',e=>{e.preventDefault();const c=calcS(),cage=se('sCage').value,mouseId=se('sMouse').value,date=se('sDate').value;if(c.total===null||!date||!se('sBaseDate').value||date<se('sBaseDate').value||!mice.some(m=>m.cage===cage&&m.id===mouseId)||!se('sRecorder').value.trim())return alert('请完成必填项，检查动物档案初始体重及日期（实验日期不能早于初始日期）。');if(cooperRecords.some(r=>r.date===date&&r.cage===cage&&r.mouseId===mouseId&&r.uid!==editingS))return alert('该小鼠当日已有Cooper DAI模块记录，请编辑原记录。');if(!confirmWeightConsistency('s'))return;const r={uid:editingS||Date.now()+'_'+Math.random().toString(16).slice(2),date,cage,mouseId,group:se('sGroup').value,baseDate:se('sBaseDate').value,baseWeight:se('sBaseWeight').value?+se('sBaseWeight').value:null,todayWeight:se('sTodayWeight').value?+se('sTodayWeight').value:null,lossPct:c.loss,stool:+se('sStool').value,blood:+se('sBlood').value,weightScore:c.weight,cooper:c.total,cooperSum:c.sum,rubric:currentRubric(),recorder:se('sRecorder').value.trim(),note:se('sNote').value.trim()};if(editingS){const idx=cooperRecords.findIndex(x=>x.uid===editingS);if(idx<0)return alert('原记录不存在。');cooperRecords[idx]=r;}else cooperRecords.push(r);clearSForm(true);save();alert('五分法Cooper DAI模块记录已保存。');});
+  function renderSTable(){const tbody=se('sTable');tbody.innerHTML='';const sorted=[...cooperRecords].sort((a,b)=>b.date.localeCompare(a.date));if(!sorted.length){tbody.innerHTML='<tr><td colspan="16">暂无评分记录</td></tr>';return;}for(const r of sorted){let tr=document.createElement('tr');for(const v of [r.date,r.group,r.cage,r.mouseId,r.baseWeight,r.todayWeight,r.lossPct==null?'—':r.lossPct.toFixed(2)+'%',r.weightScore,r.stool,r.blood,fmtMean(r.cooper),r.cooperSum,rubricLabel(r.rubric),r.recorder,r.note]){let td=document.createElement('td');td.textContent=v??'—';tr.append(td);}tr.lastElementChild.className="record-note";let td=document.createElement('td');for(const [txt,cls,fn] of [['编辑','secondary',()=>editS(r.uid)],['删除','danger',()=>{if(confirm('删除这条评分记录？')){cooperRecords=cooperRecords.filter(x=>x.uid!==r.uid);if(editingS===r.uid)clearSForm();save();}}]]){const btn=document.createElement('button');btn.className='btn '+cls;btn.textContent=txt;btn.onclick=fn;td.append(btn,' ');}tr.prepend(td);tbody.append(tr);}}
+  function editS(uid){const r=cooperRecords.find(x=>x.uid===uid);if(!r)return;if(![COOPER_LEGACY,COOPER_MODIFIED].includes(r.rubric))return alert('无法编辑未知评分版本，请保留原始记录。');editingS=uid;setSRubric();se('sDate').value=r.date;se('sCage').value=r.cage;updateSMice();se('sMouse').value=r.mouseId;fillSData();se('sGroup').value=r.group??'';se('sBaseDate').value=r.baseDate??'';se('sBaseWeight').value=r.baseWeight??'';se('sTodayWeight').value=r.todayWeight??'';se('sRecorder').value=r.recorder;se('sNote').value=r.note;for(const [k,v] of sKeys.map((k,i)=>[k,[r.stool,r.blood][i]]))se(k).value=String(v);se('sCage').disabled=true;se('sMouse').disabled=true;se('sSubmit').textContent='更新五分法Cooper DAI记录';se('sCancel').textContent='取消编辑';syncSharedWeight('s');previewS();showPage('cooper');se('sForm').scrollIntoView({behavior:'smooth',block:'start'});}
   se('sDate').value=sLocalToday();
 
-  dDate.value=today();cDate.value=today();iDate.value=today();gDate.value=today();arDate.value=today();leDate.value=today();fiDate.value=today();refreshAll();calcDaiPreview();
+  dDate.value=today();cDate.value=today();iDate.value=today();gDate.value=today();arDate.value=today();leDate.value=today();fiDate.value=today();setupRecordScrollbars();refreshAll();calcDaiPreview();
 </script>
 </body>
 </html>
